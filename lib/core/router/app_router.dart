@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cleanarchitecturetemplate/core/router/route_names.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/product_scanner/domain/entities/product.dart';
 import '../../features/product_scanner/presentation/screens/scanner_screen.dart';
 import '../../features/ingredient_analysis/presentation/screens/product_details_screen.dart';
@@ -9,9 +10,14 @@ import '../../features/recommendations/presentation/screens/alternatives_screen.
 
 class AppRouter {
   static final GoRouter appRouter = GoRouter(
-    initialLocation: RouteNames.scanner,
+    initialLocation: RouteNames.home,
     debugLogDiagnostics: true,
     routes: [
+      GoRoute(
+        path: RouteNames.home,
+        name: 'home',
+        builder: (context, state) => const HomeScreen(),
+      ),
       GoRoute(
         path: RouteNames.scanner,
         name: 'scanner',
@@ -121,7 +127,7 @@ class AppRouter {
               Text('Error: ${state.error}'),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => context.go(RouteNames.scanner),
+                onPressed: () => context.go(RouteNames.home),
                 child: const Text('Go Home'),
               ),
             ],
@@ -131,6 +137,3 @@ class AppRouter {
     ),
   );
 }
-
-// Navigation Example
-// context.push(RoutesNames.login);

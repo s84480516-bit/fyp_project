@@ -11,6 +11,10 @@ class BoycottRecordModel extends BoycottRecord {
     required super.detailedReason,
     required super.evidenceSource,
     required super.actionRecommendation,
+    super.isPalestineRelated,
+    super.proofUrl,
+    super.proofSourceTitle,
+    super.palestineReason,
   });
 
   factory BoycottRecordModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +28,10 @@ class BoycottRecordModel extends BoycottRecord {
       detailedReason: json['detailedReason']?.toString() ?? '',
       evidenceSource: json['evidenceSource']?.toString() ?? '',
       actionRecommendation: json['actionRecommendation']?.toString() ?? '',
+      isPalestineRelated: json['isPalestineRelated'] == true,
+      proofUrl: json['proofUrl']?.toString() ?? '',
+      proofSourceTitle: json['proofSourceTitle']?.toString() ?? '',
+      palestineReason: json['palestineReason']?.toString() ?? '',
     );
   }
 
@@ -38,6 +46,10 @@ class BoycottRecordModel extends BoycottRecord {
       'detailedReason': detailedReason,
       'evidenceSource': evidenceSource,
       'actionRecommendation': actionRecommendation,
+      'isPalestineRelated': isPalestineRelated,
+      'proofUrl': proofUrl,
+      'proofSourceTitle': proofSourceTitle,
+      'palestineReason': palestineReason,
     };
   }
 }

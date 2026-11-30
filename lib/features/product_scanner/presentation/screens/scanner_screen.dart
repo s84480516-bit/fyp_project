@@ -63,6 +63,24 @@ class _ScannerScreenState extends State<ScannerScreen> {
               // Branding Row
               Row(
                 children: [
+                  IconButton(
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 22.sp,
+                      color: isDark ? AppColors.darkText : AppColors.lightText,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(RouteNames.home);
+                      }
+                    },
+                    tooltip: 'Back to Home',
+                  ),
+                  10.wt,
                   Container(
                     padding: EdgeInsets.all(6.r),
                     decoration: BoxDecoration(
@@ -72,52 +90,56 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     child: Icon(
                       Icons.eco_rounded,
                       color: AppColors.primary,
-                      size: 22.sp,
+                      size: 20.sp,
                     ),
                   ),
-                  10.wt,
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'ScanEth',
-                            style: TextStyle(
-                              fontSize: 20.sp,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? AppColors.darkText : AppColors.lightText,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          4.wt,
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'AI',
+                  8.wt,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'ScanEth',
                               style: TextStyle(
-                                fontSize: 11.sp,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? AppColors.darkText : AppColors.lightText,
+                                letterSpacing: -0.5,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        'Ethical Consumer Intelligence',
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                            4.wt,
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'AI',
+                                style: TextStyle(
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        Text(
+                          'Ethical Consumer Intelligence',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.sp,
+                            color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
+                  8.wt,
                   // Eco Status Badge
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),

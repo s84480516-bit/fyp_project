@@ -5,11 +5,13 @@ import '../../../../core/extensions/responsive_extension.dart';
 class BoycottAlertBanner extends StatelessWidget {
   final bool isFlagged;
   final String message;
+  final bool isPalestineRelated;
 
   const BoycottAlertBanner({
     super.key,
     required this.isFlagged,
     required this.message,
+    this.isPalestineRelated = false,
   });
 
   @override
@@ -47,16 +49,24 @@ class BoycottAlertBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  isFlagged
-                      ? 'ALERT: ETHICAL CONCERN FOUND'
-                      : 'SAFE: VERIFIED ETHICAL STATUS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13.sp,
-                    letterSpacing: 0.5,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        isFlagged
+                            ? (isPalestineRelated
+                                ? '🇵🇸 PALESTINE BOYCOTT ALERT'
+                                : 'ALERT: BOYCOTT CONCERN FOUND')
+                            : '🟢 SAFE: BOYCOTT-FREE VERIFIED',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.sp,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 4.ht,
                 Text(

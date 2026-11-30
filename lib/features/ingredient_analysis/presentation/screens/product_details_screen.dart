@@ -179,7 +179,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Boycott Flag Alert Banner if boycotted
+                        // Boycott Flag Alert Banner if boycotted (No Thanks Style)
                         if (widget.product.isBoycotted) ...[
                           InkWell(
                             onTap: () {
@@ -192,42 +192,73 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             child: Container(
                               padding: EdgeInsets.all(14.r),
                               decoration: BoxDecoration(
-                                color: AppColors.boycottLight,
+                                color: const Color(0xFFFFEBEE),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: AppColors.boycott.withValues(alpha: 0.4),
+                                  color: const Color(0xFFE53935),
                                   width: 1.5,
                                 ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFE53935).withValues(alpha: 0.12),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
-                                    Icons.warning_amber_rounded,
-                                    color: AppColors.boycott,
-                                    size: 28.sp,
+                                  Container(
+                                    padding: EdgeInsets.all(8.r),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE53935),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Text('🇵🇸', style: TextStyle(fontSize: 16)),
                                   ),
                                   12.wt,
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          'ETHICAL CONCERN DETECTED',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.boycott,
-                                            letterSpacing: 0.5,
-                                          ),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              'NO! THANKS',
+                                              style: TextStyle(
+                                                fontSize: 13.sp,
+                                                fontWeight: FontWeight.w900,
+                                                color: const Color(0xFFD32F2F),
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                            6.wt,
+                                            Container(
+                                              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFD32F2F),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                'BOYCOTT LIST',
+                                                style: TextStyle(
+                                                  fontSize: 9.sp,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        2.ht,
+                                        3.ht,
                                         Text(
-                                          'Brand flagged on corporate boycott watchlists. Tap to inspect.',
+                                          'Brand flagged in solidarity with Palestine. Tap for verified proof & details.',
                                           style: TextStyle(
                                             fontSize: 12.sp,
+                                            fontWeight: FontWeight.w500,
                                             color: isDark
                                                 ? AppColors.darkText
-                                                : AppColors.lightText,
+                                                : const Color(0xFF333333),
                                           ),
                                         ),
                                       ],
@@ -235,8 +266,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   ),
                                   Icon(
                                     Icons.chevron_right_rounded,
-                                    color: AppColors.boycott,
-                                    size: 20.sp,
+                                    color: const Color(0xFFD32F2F),
+                                    size: 22.sp,
                                   ),
                                 ],
                               ),
@@ -280,6 +311,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             children: [
               // Check Boycott Status Button
               Expanded(
+                flex: 1,
                 child: OutlinedButton.icon(
                   onPressed: () {
                     context.push(
@@ -292,14 +324,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     color: AppColors.primary,
                     size: 18.sp,
                   ),
-                  label: const Text(
-                    'Boycott Check',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Boycott Check',
+                      maxLines: 1,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    padding: EdgeInsets.symmetric(vertical: 13.h, horizontal: 8.w),
                     side: const BorderSide(color: AppColors.primary, width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -308,7 +342,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ),
               ),
 
-              12.wt,
+              10.wt,
 
               // Find Ethical Alternatives Primary Button
               Expanded(
@@ -321,17 +355,19 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     );
                   },
                   icon: Icon(Icons.swap_horiz_rounded, size: 20.sp),
-                  label: const Text(
-                    'Find Ethical Alternatives',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Ethical Alternatives',
+                      maxLines: 1,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    padding: EdgeInsets.symmetric(vertical: 13.h, horizontal: 8.w),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -398,14 +434,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     : AppColors.safe.withValues(alpha: 0.4),
               ),
             ),
-            child: Row(
+            child: Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _buildCountBadge('🟢 $safeCount Safe', AppColors.safe),
-                8.wt,
-                if (attentionCount > 0) ...[
+                if (attentionCount > 0)
                   _buildCountBadge('🟠 $attentionCount Attention', AppColors.warning),
-                  8.wt,
-                ],
                 if (harmfulCount > 0)
                   _buildCountBadge('🔴 $harmfulCount Harmful', AppColors.boycott),
               ],

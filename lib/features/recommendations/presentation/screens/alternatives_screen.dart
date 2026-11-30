@@ -246,16 +246,20 @@ class _AlternativesScreenState extends State<AlternativesScreen> {
         children: [
           Row(
             children: [
-              Text(
-                'SCANNED ORIGINAL PRODUCT',
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
-                  letterSpacing: 0.5,
+              Expanded(
+                child: Text(
+                  'SCANNED ORIGINAL PRODUCT',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
-              const Spacer(),
+              8.wt,
               // Ethics Score (e.g., 4/10)
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
@@ -265,7 +269,7 @@ class _AlternativesScreenState extends State<AlternativesScreen> {
                   border: Border.all(color: scoreColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
-                  'Ethics Score: ${score.toStringAsFixed(1)}/10',
+                  'Score: ${score.toStringAsFixed(1)}/10',
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w800,

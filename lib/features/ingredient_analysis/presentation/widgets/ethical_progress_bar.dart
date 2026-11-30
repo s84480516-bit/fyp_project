@@ -38,15 +38,19 @@ class EthicalMetricBar extends StatelessWidget {
             children: [
               Icon(icon, size: 16.sp, color: effectiveColor),
               6.wt,
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                  ),
                 ),
               ),
-              const Spacer(),
+              8.wt,
               Text(
                 '${percentage.toStringAsFixed(0)}%',
                 style: TextStyle(

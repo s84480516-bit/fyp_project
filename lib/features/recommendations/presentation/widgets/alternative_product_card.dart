@@ -222,13 +222,16 @@ class AlternativeProductCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: onCompare,
-                  icon: Icon(Icons.compare_arrows_rounded, size: 18.sp, color: AppColors.primary),
-                  label: const Text(
-                    'Compare',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  icon: Icon(Icons.compare_arrows_rounded, size: 16.sp, color: AppColors.primary),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Compare',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 6.w),
                     side: const BorderSide(color: AppColors.primary),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -237,22 +240,25 @@ class AlternativeProductCard extends StatelessWidget {
                 ),
               ),
 
-              12.wt,
+              10.wt,
 
               // View Details Button
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: onViewDetails,
-                  icon: Icon(Icons.visibility_outlined, size: 18.sp),
-                  label: const Text(
-                    'View Details',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  icon: Icon(Icons.visibility_outlined, size: 16.sp),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'View Details',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 6.w),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
