@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cleanarchitecturetemplate/core/router/route_names.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/profile_screen.dart';
+import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/product_scanner/domain/entities/product.dart';
 import '../../features/product_scanner/presentation/screens/scanner_screen.dart';
@@ -17,6 +20,21 @@ class AppRouter {
         path: RouteNames.home,
         name: 'home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.login,
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.signup,
+        name: 'signup',
+        builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.profile,
+        name: 'profile',
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: RouteNames.scanner,
@@ -93,23 +111,7 @@ class AppRouter {
         path: RouteNames.alternatives,
         name: 'alternatives',
         builder: (context, state) {
-          final product = state.extra as Product? ??
-              const Product(
-                id: '7613035345678',
-                barcode: '7613035345678',
-                name: 'Nesquik Chocolate Drink Mix',
-                brand: 'Nestlé',
-                imageUrl:
-                    'https://images.openfoodfacts.org/images/products/761/303/534/5678/front_en.4.400.jpg',
-                quantity: '400 g',
-                ingredientsText:
-                    'Sugar, Cocoa powder, Soy lecithin, Salt, Artificial flavour, Palm oil derivatives',
-                ecoScore: 'D',
-                novaGroup: 4,
-                nutriScore: 'D',
-                ethicsScore: 2.3,
-                isBoycotted: true,
-              );
+          final product = state.extra as Product?;
           return AlternativesScreen(product: product);
         },
       ),

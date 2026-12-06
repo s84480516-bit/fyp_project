@@ -51,13 +51,17 @@ class BoycottAlertBanner extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    if (isFlagged && isPalestineRelated) ...[
+                      Icon(Icons.flag_rounded, color: Colors.white, size: 15.sp),
+                      6.wt,
+                    ],
                     Flexible(
                       child: Text(
                         isFlagged
                             ? (isPalestineRelated
-                                ? '🇵🇸 PALESTINE BOYCOTT ALERT'
+                                ? 'PALESTINE BOYCOTT ALERT'
                                 : 'ALERT: BOYCOTT CONCERN FOUND')
-                            : '🟢 SAFE: BOYCOTT-FREE VERIFIED',
+                            : 'SAFE: BOYCOTT-FREE VERIFIED',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,

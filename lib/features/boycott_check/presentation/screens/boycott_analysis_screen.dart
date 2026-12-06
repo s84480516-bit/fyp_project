@@ -43,10 +43,7 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
         padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(28),
-            topRight: Radius.circular(28),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.2),
@@ -55,214 +52,226 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
             ),
           ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 44.w,
-                  height: 4.h,
-                  margin: EdgeInsets.only(bottom: 16.h),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Title
-              Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(8.r),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 16.h),
                     decoration: BoxDecoration(
-                      color: AppColors.boycottLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.verified_user_rounded,
-                      color: AppColors.boycott,
-                      size: 22.sp,
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  10.wt,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Verified Boycott Documentation',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkText : AppColors.lightText,
-                          ),
-                        ),
-                        2.ht,
-                        Text(
-                          record.proofSourceTitle.isNotEmpty
-                              ? record.proofSourceTitle
-                              : 'UN & BDS Verified Records',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: AppColors.boycott,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              16.ht,
-              const Divider(height: 1),
-              14.ht,
-
-              // Primary Palestine Issue
-              Text(
-                'Solidarity & Sourcing Finding:',
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
                 ),
-              ),
-              6.ht,
-              Text(
-                record.palestineReason.isNotEmpty
-                    ? record.palestineReason
-                    : record.detailedReason,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  height: 1.45,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                ),
-              ),
 
-              14.ht,
-
-              // Legal & Institutional Proof Citation
-              Container(
-                padding: EdgeInsets.all(12.r),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF262626) : const Color(0xFFF7F7F7),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.border,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.gavel_rounded, size: 16.sp, color: AppColors.boycott),
-                        6.wt,
-                        Text(
-                          'Official Audit Citation',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkText : AppColors.lightText,
-                          ),
-                        ),
-                      ],
-                    ),
-                    6.ht,
-                    Text(
-                      record.evidenceSource,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        height: 1.35,
-                        color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                    Container(
+                      padding: EdgeInsets.all(8.r),
+                      decoration: const BoxDecoration(
+                        color: AppColors.boycottLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.verified_user_rounded,
+                        color: AppColors.boycott,
+                        size: 22.sp,
                       ),
                     ),
-                    8.ht,
-                    Wrap(
-                      spacing: 6.w,
-                      runSpacing: 6.h,
-                      children: record.boycottLists.map((listName) {
-                        return Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                          decoration: BoxDecoration(
-                            color: AppColors.boycottLight,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '• $listName',
+                    10.wt,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Verified Boycott Documentation',
                             style: TextStyle(
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.boycott,
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppColors.darkText : AppColors.lightText,
                             ),
                           ),
-                        );
-                      }).toList(),
+                          2.ht,
+                          Text(
+                            record.proofSourceTitle.isNotEmpty
+                                ? record.proofSourceTitle
+                                : 'UN & BDS Verified Records',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.boycott,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
 
-              18.ht,
+                16.ht,
+                const Divider(height: 1),
+                14.ht,
 
-              // Actions: Copy Link & Close
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(
-                            text:
-                                'Boycott Alert: ${widget.product.brand} is flagged on boycott registries. Proof: ${record.proofUrl}',
+                Text(
+                  'Solidarity & Sourcing Finding:',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                  ),
+                ),
+                6.ht,
+                Text(
+                  record.palestineReason.isNotEmpty
+                      ? record.palestineReason
+                      : record.detailedReason,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                  ),
+                ),
+
+                14.ht,
+
+                Container(
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF262626) : const Color(0xFFF7F7F7),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark ? AppColors.darkBorder : AppColors.border,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.gavel_rounded, size: 16.sp, color: AppColors.boycott),
+                          6.wt,
+                          Text(
+                            'Official Audit Citation',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppColors.darkText : AppColors.lightText,
+                            ),
                           ),
-                        );
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Proof link & citation copied to clipboard!'),
-                            duration: Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      icon: Icon(Icons.copy_rounded, size: 16.sp, color: AppColors.boycott),
-                      label: const Text(
-                        'Copy Proof',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        ],
                       ),
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        side: const BorderSide(color: AppColors.boycott),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      6.ht,
+                      Text(
+                        record.evidenceSource,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          height: 1.35,
+                          color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                        ),
+                      ),
+                      8.ht,
+                      Wrap(
+                        spacing: 6.w,
+                        runSpacing: 6.h,
+                        children: record.boycottLists.map((listName) {
+                          return Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.boycottLight,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.label_important_outline_rounded,
+                                    size: 12.sp, color: AppColors.boycott),
+                                4.wt,
+                                Flexible(
+                                  child: Text(
+                                    listName,
+                                    style: TextStyle(
+                                      fontSize: 10.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.boycott,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                18.ht,
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(
+                            ClipboardData(
+                              text:
+                                  'Boycott Alert: ${widget.product.brand} is flagged on boycott registries. Proof: ${record.proofUrl}',
+                            ),
+                          );
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Proof link & citation copied to clipboard'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                        icon: Icon(Icons.copy_rounded, size: 16.sp, color: AppColors.boycott),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Copy Proof',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          side: const BorderSide(color: AppColors.boycott),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  12.wt,
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isDark ? const Color(0xFF333333) : const Color(0xFFEEEEEE),
-                        foregroundColor: isDark ? Colors.white : Colors.black87,
-                        elevation: 0,
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    12.wt,
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                              isDark ? const Color(0xFF333333) : const Color(0xFFEEEEEE),
+                          foregroundColor: isDark ? Colors.white : Colors.black87,
+                          elevation: 0,
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
+                        child: const Text('Close'),
                       ),
-                      child: const Text('Close'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -272,7 +281,7 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
   void _shareAlert(String platform) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Sharing boycott notice via $platform... Your voice is powerful!'),
+        content: Text('Sharing boycott verification via $platform'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -288,17 +297,17 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
 
     return Scaffold(
       backgroundColor: isFlagged
-          ? const Color(0xFFE53935)
+          ? const Color(0xFFD32F2F)
           : (isDark ? AppColors.darkBackground : AppColors.lightBackground),
       appBar: AppBar(
-        backgroundColor: isFlagged ? const Color(0xFFD32F2F) : null,
+        backgroundColor: isFlagged ? const Color(0xFFB71C1C) : null,
         foregroundColor: isFlagged ? Colors.white : null,
         elevation: 0,
         leading: AppBackButton(
           color: isFlagged ? Colors.white : null,
         ),
         title: Text(
-          isFlagged ? 'Boycott Verification (Palestine)' : 'Brand Ethics Status',
+          isFlagged ? 'Boycott Verification' : 'Brand Ethics Status',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -310,7 +319,7 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                   CustomLoader(color: isFlagged ? Colors.white : AppColors.primary),
                   12.ht,
                   Text(
-                    'Checking Palestine & global boycott lists...',
+                    'Checking Palestine & global boycott registries...',
                     style: TextStyle(
                       color: isFlagged ? Colors.white : null,
                       fontWeight: FontWeight.w600,
@@ -319,40 +328,41 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                 ],
               ),
             )
-          : SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Center Card: Signature "No Thanks" style card when boycotted
-                  if (isFlagged)
-                    _buildNoThanksBoycottCard(record, isDark)
-                  else
-                    _buildSafeVerifiedCard(record, isDark),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (isFlagged)
+                        _buildFlaggedBoycottCard(record, isDark)
+                      else
+                        _buildSafeVerifiedCard(record, isDark),
 
-                  16.ht,
+                      16.ht,
 
-                  // Detailed Breakdown List
-                  _buildDetailedBreakdownList(record, isDark, isFlagged),
+                      _buildDetailedBreakdownList(record, isDark, isFlagged),
 
-                  20.ht,
+                      20.ht,
 
-                  // Alternative Suggestions Section
-                  _buildAlternativeSuggestionsSection(
-                    boycottProvider.safeAlternatives,
-                    isDark,
-                    isFlagged,
+                      _buildAlternativeSuggestionsSection(
+                        boycottProvider.safeAlternatives,
+                        isDark,
+                        isFlagged,
+                      ),
+
+                      24.ht,
+                    ],
                   ),
-
-                  24.ht,
-                ],
+                ),
               ),
             ),
     );
   }
 
-  /// Signature "NO! THANKS" card replicating the user reference image
-  Widget _buildNoThanksBoycottCard(BoycottRecord? record, bool isDark) {
+  Widget _buildFlaggedBoycottCard(BoycottRecord? record, bool isDark) {
     final reasonText = record?.palestineReason.isNotEmpty == true
         ? record!.palestineReason
         : (record?.detailedReason ??
@@ -360,9 +370,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 22.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -375,60 +385,58 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // "NO! THANKS" Big Bold Typography
-          Column(
-            children: [
-              Text(
-                'NO!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 42.sp,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFE53935),
-                  letterSpacing: -1,
-                  height: 0.95,
-                ),
-              ),
-              Text(
-                'THANKS',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFE53935),
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ],
+          Container(
+            padding: EdgeInsets.all(14.r),
+            decoration: const BoxDecoration(
+              color: AppColors.boycottLight,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.gavel_rounded,
+              size: 36.sp,
+              color: AppColors.boycott,
+            ),
           ),
 
           12.ht,
 
-          // Red Subtitle
           Text(
-            'This product is on the boycott list!',
+            'BOYCOTT LISTED',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFFD32F2F),
+              fontSize: 22.sp,
+              fontWeight: FontWeight.w900,
+              color: AppColors.boycott,
+              letterSpacing: 0.6,
             ),
           ),
 
-          16.ht,
+          6.ht,
 
-          // Dark Barcode & Brand Identification Pill
+          Text(
+            'Flagged on verified Palestine solidarity registries',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: isDark ? AppColors.darkText : const Color(0xFF333333),
+            ),
+          ),
+
+          14.ht,
+
+          // Brand Identification Pill
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF424242),
+              color: const Color(0xFF37474F),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.qr_code_rounded, color: Colors.white70, size: 16),
-                8.wt,
+                Icon(Icons.qr_code_2_rounded, color: Colors.white70, size: 16.sp),
+                6.wt,
                 Flexible(
                   child: Text(
                     '${widget.product.brand} • ${widget.product.name}',
@@ -449,25 +457,31 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
 
           // Palestine Boycott Reason Explanation Section
           Container(
+            width: double.infinity,
             padding: EdgeInsets.all(14.r),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFA),
+              color: isDark ? const Color(0xFF262626) : const Color(0xFFFAFAFA),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFEEEEEE)),
+              border: Border.all(
+                color: isDark ? AppColors.darkBorder : const Color(0xFFEEEEEE),
+              ),
             ),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('🇵🇸', style: TextStyle(fontSize: 18)),
+                    Icon(Icons.flag_rounded, size: 16.sp, color: AppColors.boycott),
                     6.wt,
-                    Text(
-                      'Boycott Reason (Palestine Solidarity)',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF212121),
+                    Flexible(
+                      child: Text(
+                        'Boycott Reason (Palestine Solidarity)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? AppColors.darkText : const Color(0xFF212121),
+                        ),
                       ),
                     ),
                   ],
@@ -479,7 +493,7 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     height: 1.45,
-                    color: const Color(0xFF424242),
+                    color: isDark ? AppColors.darkSubText : const Color(0xFF424242),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -487,76 +501,59 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
             ),
           ),
 
-          18.ht,
+          16.ht,
 
-          // [ Open proof ↗ ] Button
-          InkWell(
-            onTap: () {
+          // Open proof button
+          OutlinedButton.icon(
+            onPressed: () {
               if (record != null) {
                 _openProofModal(context, record);
               }
             },
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEEEEE),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFDDDDDD)),
+            icon: Icon(Icons.open_in_new_rounded, size: 16.sp),
+            label: Text(
+              'Open Verified Proof',
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: isDark ? AppColors.darkText : const Color(0xFF212121),
+              side: BorderSide(
+                color: isDark ? AppColors.darkBorder : const Color(0xFFD0D0D0),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Open proof',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF212121),
-                    ),
-                  ),
-                  8.wt,
-                  Icon(
-                    Icons.open_in_new_rounded,
-                    size: 16.sp,
-                    color: const Color(0xFF212121),
-                  ),
-                ],
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 11.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
           ),
 
-          20.ht,
+          18.ht,
 
-          // "Your voice is powerful! Your share could help more people make an ethical choice"
           Text(
-            'Your voice is powerful!',
+            'Your Choice Matters',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFFD32F2F),
+              color: AppColors.boycott,
             ),
           ),
           4.ht,
           Text(
-            'Your share could help more people make an ethical choice',
+            'Share verified sourcing records to help others shop consciously',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.sp,
-              color: const Color(0xFF616161),
-              fontWeight: FontWeight.w500,
+              color: isDark ? AppColors.darkSubText : const Color(0xFF616161),
             ),
           ),
 
-          14.ht,
+          12.ht,
 
-          // Social Share Row (WhatsApp, X, Instagram, LinkedIn, Facebook, Link)
           _buildSocialShareRow(),
 
           16.ht,
 
-          // Direct Button: Find Ethical Alternatives
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -564,9 +561,12 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                 context.push(RouteNames.alternatives, extra: widget.product);
               },
               icon: const Icon(Icons.swap_horiz_rounded),
-              label: const Text(
-                'Find Safe Ethical Alternatives',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Find Boycott-Free Alternatives',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -583,7 +583,6 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
     );
   }
 
-  /// Clean Verified Safe Card when brand is not boycotted
   Widget _buildSafeVerifiedCard(BoycottRecord? record, bool isDark) {
     return Container(
       width: double.infinity,
@@ -605,24 +604,24 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
         children: [
           Container(
             padding: EdgeInsets.all(12.r),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.safeLight,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.verified_rounded, size: 48.sp, color: AppColors.safe),
+            child: Icon(Icons.verified_rounded, size: 44.sp, color: AppColors.safe),
           ),
           12.ht,
           Text(
-            'YES! SAFE CHOICE',
+            'VERIFIED CLEAR',
             style: TextStyle(
-              fontSize: 22.sp,
+              fontSize: 21.sp,
               fontWeight: FontWeight.w900,
               color: AppColors.safe,
             ),
           ),
           6.ht,
           Text(
-            'This product is NOT on active boycott registries.',
+            'This product is not listed on active boycott registries.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14.sp,
@@ -654,32 +653,40 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
 
   Widget _buildSocialShareRow() {
     final icons = [
-      {'name': 'WhatsApp', 'icon': Icons.chat_rounded, 'color': const Color(0xFF25D366)},
-      {'name': 'X', 'icon': Icons.tag_rounded, 'color': const Color(0xFF000000)},
-      {'name': 'Instagram', 'icon': Icons.camera_alt_rounded, 'color': const Color(0xFFE4405F)},
-      {'name': 'LinkedIn', 'icon': Icons.business_center_rounded, 'color': const Color(0xFF0A66C2)},
-      {'name': 'Facebook', 'icon': Icons.thumb_up_rounded, 'color': const Color(0xFF1877F2)},
-      {'name': 'Link', 'icon': Icons.link_rounded, 'color': const Color(0xFF616161)},
+      {'name': 'WhatsApp', 'icon': Icons.chat_bubble_outline_rounded, 'color': const Color(0xFF25D366)},
+      {'name': 'Share', 'icon': Icons.share_rounded, 'color': const Color(0xFF37474F)},
+      {'name': 'Copy Link', 'icon': Icons.link_rounded, 'color': const Color(0xFF1976D2)},
     ];
 
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 10.w,
-      runSpacing: 10.h,
+      spacing: 12.w,
+      runSpacing: 8.h,
       children: icons.map((item) {
+        final color = item['color'] as Color;
         return InkWell(
           onTap: () => _shareAlert(item['name'] as String),
           borderRadius: BorderRadius.circular(24),
           child: Container(
-            padding: EdgeInsets.all(8.r),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: (item['color'] as Color).withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Icon(
-              item['icon'] as IconData,
-              size: 20.sp,
-              color: item['color'] as Color,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(item['icon'] as IconData, size: 16.sp, color: color),
+                5.wt,
+                Text(
+                  item['name'] as String,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -741,12 +748,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
 
           14.ht,
 
-          // Listed on section
           _buildBreakdownItem(
             title: 'Listed on:',
-            content: lists.join('\n• '),
-            prefix: '• ',
-            color: isFlagged ? AppColors.boycott : AppColors.safe,
+            content: lists.map((e) => '• $e').join('\n'),
             isDark: isDark,
           ),
 
@@ -754,11 +758,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
           const Divider(height: 1),
           14.ht,
 
-          // Reason / Associated Issue
           _buildBreakdownItem(
             title: 'Associated Issue:',
             content: primaryIssue,
-            color: isFlagged ? AppColors.boycott : AppColors.safe,
             isDark: isDark,
           ),
 
@@ -766,11 +768,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
           const Divider(height: 1),
           14.ht,
 
-          // In-Depth Background Details
           _buildBreakdownItem(
             title: 'Audit Findings & Context:',
             content: detailedReason,
-            color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
             isDark: isDark,
           ),
 
@@ -778,7 +778,6 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
           const Divider(height: 1),
           14.ht,
 
-          // Parent Corporate Conglomerate (wrapped in Expanded to prevent overflow!)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -814,8 +813,6 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
   Widget _buildBreakdownItem({
     required String title,
     required String content,
-    String prefix = '',
-    required Color color,
     required bool isDark,
   }) {
     return Column(
@@ -831,7 +828,7 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
         ),
         6.ht,
         Text(
-          '$prefix$content',
+          content,
           style: TextStyle(
             fontSize: 13.sp,
             height: 1.4,
@@ -864,7 +861,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.bold,
-                  color: isFlagged ? Colors.white : (isDark ? AppColors.darkText : AppColors.lightText),
+                  color: isFlagged
+                      ? Colors.white
+                      : (isDark ? AppColors.darkText : AppColors.lightText),
                 ),
               ),
             ),
@@ -883,98 +882,99 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
           ],
         ),
         8.ht,
-        SizedBox(
-          height: 195.h,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: alternatives.length,
-            itemBuilder: (context, index) {
-              final alt = alternatives[index];
-              return Container(
-                width: 165.w,
-                margin: EdgeInsets.only(right: 12.w),
-                padding: EdgeInsets.all(12.r),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.border,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: alternatives.map((alt) {
+                return Container(
+                  width: 165.w,
+                  margin: EdgeInsets.only(right: 12.w),
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkSurface : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark ? AppColors.darkBorder : AppColors.border,
+                    ),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 52.w,
-                        height: 52.h,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.black12),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: alt.imageUrl.isNotEmpty
-                              ? Image.network(
-                                  alt.imageUrl,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.eco, color: AppColors.primary),
-                                )
-                              : const Icon(Icons.eco, color: AppColors.primary),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 52.w,
+                          height: 52.w,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.black12),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: alt.imageUrl.isNotEmpty
+                                ? Image.network(
+                                    alt.imageUrl,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) =>
+                                        const Icon(Icons.eco_rounded, color: AppColors.primary),
+                                  )
+                                : const Icon(Icons.eco_rounded, color: AppColors.primary),
+                          ),
                         ),
                       ),
-                    ),
-                    8.ht,
-                    Text(
-                      alt.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkText : AppColors.lightText,
-                      ),
-                    ),
-                    2.ht,
-                    Text(
-                      alt.brand,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.safeLight,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '🟢 Boycott-Free',
+                      8.ht,
+                      Text(
+                        alt.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.safe,
+                          color: isDark ? AppColors.darkText : AppColors.lightText,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                      2.ht,
+                      Text(
+                        alt.brand,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      8.ht,
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.safeLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.verified_rounded, size: 11.sp, color: AppColors.safe),
+                            4.wt,
+                            Text(
+                              'Boycott-Free',
+                              style: TextStyle(
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.safe,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ),
       ],

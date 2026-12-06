@@ -21,12 +21,12 @@ class ScanBottomSheet extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
+          topLeft: Radius.circular(26),
+          topRight: Radius.circular(26),
         ),
         boxShadow: [
           BoxShadow(
@@ -39,33 +39,31 @@ class ScanBottomSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Drag handle
           Container(
             width: 44.w,
             height: 4.h,
-            margin: EdgeInsets.only(bottom: 14.h),
+            margin: EdgeInsets.only(bottom: 12.h),
             decoration: BoxDecoration(
               color: isDark ? Colors.white24 : Colors.black12,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
 
-          // Instruction Text
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.center_focus_strong_rounded,
                 color: AppColors.primary,
-                size: 20.sp,
+                size: 19.sp,
               ),
               8.wt,
               Flexible(
                 child: Text(
-                  'Align barcode within the frame to scan...',
+                  'Align barcode within the frame to scan',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                     color: isDark ? AppColors.darkText : AppColors.lightText,
                   ),
@@ -74,12 +72,10 @@ class ScanBottomSheet extends StatelessWidget {
             ],
           ),
 
-          16.ht,
+          14.ht,
 
-          // Quick Action Buttons: Flashlight & Cancel
           Row(
             children: [
-              // Flashlight toggle
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: onToggleTorch,
@@ -87,18 +83,25 @@ class ScanBottomSheet extends StatelessWidget {
                     isTorchOn
                         ? Icons.flashlight_on_rounded
                         : Icons.flashlight_off_rounded,
-                    color: isTorchOn ? AppColors.primary : (isDark ? Colors.white70 : Colors.black54),
-                    size: 20.sp,
+                    color: isTorchOn
+                        ? AppColors.primary
+                        : (isDark ? Colors.white70 : Colors.black54),
+                    size: 19.sp,
                   ),
-                  label: Text(
-                    isTorchOn ? 'Flash On' : 'Flashlight',
-                    style: TextStyle(
-                      color: isTorchOn ? AppColors.primary : (isDark ? Colors.white70 : Colors.black87),
-                      fontWeight: FontWeight.w600,
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isTorchOn ? 'Flash On' : 'Flashlight',
+                      style: TextStyle(
+                        color: isTorchOn
+                            ? AppColors.primary
+                            : (isDark ? Colors.white70 : Colors.black87),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
                     side: BorderSide(
                       color: isTorchOn
                           ? AppColors.primary
@@ -116,20 +119,24 @@ class ScanBottomSheet extends StatelessWidget {
 
               12.wt,
 
-              // Cancel button
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: onCancel,
-                  icon: Icon(Icons.close_rounded, size: 20.sp),
-                  label: const Text(
-                    'Cancel',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  icon: Icon(Icons.refresh_rounded, size: 19.sp),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Reset',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE),
-                    foregroundColor: isDark ? AppColors.darkText : AppColors.lightText,
+                    backgroundColor:
+                        isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE),
+                    foregroundColor:
+                        isDark ? AppColors.darkText : AppColors.lightText,
                     elevation: 0,
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -139,9 +146,8 @@ class ScanBottomSheet extends StatelessWidget {
             ],
           ),
 
-          14.ht,
+          12.ht,
 
-          // Instant Test Barcodes for emulator / quick verification
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -156,28 +162,28 @@ class ScanBottomSheet extends StatelessWidget {
                 ),
                 8.wt,
                 _DemoChip(
-                  label: '🥛 Oatly Barista',
-                  barcode: '7394376616030',
+                  icon: Icons.local_cafe_outlined,
+                  label: 'Oatly Barista',
                   onTap: () => onQuickScan?.call('7394376616030'),
                 ),
                 6.wt,
                 _DemoChip(
-                  label: '🍫 Nesquik (Boycott)',
-                  barcode: '7613035345678',
+                  icon: Icons.cookie_outlined,
+                  label: 'Nesquik (Boycott)',
                   onTap: () => onQuickScan?.call('7613035345678'),
                   isAlert: true,
                 ),
                 6.wt,
                 _DemoChip(
-                  label: '🥤 Coca-Cola',
-                  barcode: '5449000000996',
+                  icon: Icons.local_drink_outlined,
+                  label: 'Coca-Cola',
                   onTap: () => onQuickScan?.call('5449000000996'),
                   isAlert: true,
                 ),
                 6.wt,
                 _DemoChip(
-                  label: '🍵 Clipper Organic Tea',
-                  barcode: '5010029000100',
+                  icon: Icons.emoji_food_beverage_outlined,
+                  label: 'Clipper Tea',
                   onTap: () => onQuickScan?.call('5010029000100'),
                 ),
               ],
@@ -190,43 +196,48 @@ class ScanBottomSheet extends StatelessWidget {
 }
 
 class _DemoChip extends StatelessWidget {
+  final IconData icon;
   final String label;
-  final String barcode;
   final VoidCallback onTap;
   final bool isAlert;
 
   const _DemoChip({
+    required this.icon,
     required this.label,
-    required this.barcode,
     required this.onTap,
     this.isAlert = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = isAlert ? AppColors.boycott : AppColors.primary;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: isAlert
-              ? AppColors.boycott.withValues(alpha: 0.12)
-              : AppColors.primary.withValues(alpha: 0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isAlert
-                ? AppColors.boycott.withValues(alpha: 0.3)
-                : AppColors.primary.withValues(alpha: 0.3),
+            color: color.withValues(alpha: 0.3),
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w600,
-            color: isAlert ? AppColors.boycott : AppColors.primary,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13.sp, color: color),
+            5.wt,
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );

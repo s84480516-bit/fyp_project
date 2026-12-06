@@ -126,12 +126,14 @@ class IngredientExpandableTile extends StatelessWidget {
                         color: badgeColor,
                       ),
                       6.wt,
-                      Text(
-                        'Category: ${ingredient.riskCategory}',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: badgeColor,
+                      Expanded(
+                        child: Text(
+                          'Category: ${ingredient.riskCategory}',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w600,
+                            color: badgeColor,
+                          ),
                         ),
                       ),
                     ],
@@ -151,13 +153,29 @@ class IngredientExpandableTile extends StatelessWidget {
                     runSpacing: 6.h,
                     children: [
                       if (ingredient.isOrganic)
-                        _TagChip(label: '🌱 Organic Compliant', color: AppColors.safe),
+                        const _TagChip(
+                          icon: Icons.eco_outlined,
+                          label: 'Organic Compliant',
+                          color: AppColors.safe,
+                        ),
                       if (ingredient.isVegan)
-                        _TagChip(label: '🌿 100% Vegan', color: AppColors.safe),
+                        const _TagChip(
+                          icon: Icons.spa_outlined,
+                          label: '100% Vegan',
+                          color: AppColors.safe,
+                        ),
                       if (ingredient.isPalmOilFree)
-                        _TagChip(label: '🌴 Palm Oil-Free', color: AppColors.safe)
+                        const _TagChip(
+                          icon: Icons.verified_outlined,
+                          label: 'Palm Oil-Free',
+                          color: AppColors.safe,
+                        )
                       else
-                        _TagChip(label: '⚠️ Contains Palm Oil', color: AppColors.boycott),
+                        const _TagChip(
+                          icon: Icons.warning_amber_rounded,
+                          label: 'Contains Palm Oil',
+                          color: AppColors.boycott,
+                        ),
                     ],
                   ),
                 ],
@@ -170,27 +188,39 @@ class IngredientExpandableTile extends StatelessWidget {
 }
 
 class _TagChip extends StatelessWidget {
+  final IconData icon;
   final String label;
   final Color color;
 
-  const _TagChip({required this.label, required this.color});
+  const _TagChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10.sp,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.sp, color: color),
+          4.wt,
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.sp,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

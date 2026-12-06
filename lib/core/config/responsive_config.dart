@@ -92,41 +92,35 @@ class ResponsiveConfig {
   }
 
   /// Scales height proportionally based on reference device height
-  ///
-  /// @param inputHeight The height value from reference design
-  /// @return The scaled height for current device
   static double height(double inputHeight) {
     _assertInitialized();
     final refHeight = isTablet ? tabletReferenceHeight : mobileReferenceHeight;
-    return (inputHeight / refHeight) * screenHeight;
+    final factor = (screenHeight / refHeight).clamp(0.8, 1.35);
+    return inputHeight * factor;
   }
 
   /// Scales width proportionally based on reference device width
-  ///
-  /// @param inputWidth The width value from reference design
-  /// @return The scaled width for current device
   static double width(double inputWidth) {
     _assertInitialized();
     final refWidth = isTablet ? tabletReferenceWidth : mobileReferenceWidth;
-    return (inputWidth / refWidth) * screenWidth;
+    final factor = (screenWidth / refWidth).clamp(0.85, 1.35);
+    return inputWidth * factor;
   }
 
   /// Scales font size proportionally based on reference device width
-  /// (Uses width scaling as it typically provides better text scaling)
-  ///
-  /// @param fontSize The font size from reference design
-  /// @return The scaled font size for current device
   static double scale(double fontSize) {
     _assertInitialized();
     final refWidth = isTablet ? tabletReferenceWidth : mobileReferenceWidth;
-    return (fontSize / refWidth) * screenWidth;
+    final factor = (screenWidth / refWidth).clamp(0.85, 1.25);
+    return fontSize * factor;
   }
 
   /// Responsive radius
   static double radius(double radius) {
     _assertInitialized();
     final refWidth = isTablet ? tabletReferenceWidth : mobileReferenceWidth;
-    return (radius / refWidth) * screenWidth;
+    final factor = (screenWidth / refWidth).clamp(0.85, 1.25);
+    return radius * factor;
   }
 
   /// Ensures the ResponsiveConfig has been initialized before use

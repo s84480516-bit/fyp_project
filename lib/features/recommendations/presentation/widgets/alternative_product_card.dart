@@ -184,12 +184,13 @@ class AlternativeProductCard extends StatelessWidget {
 
           12.ht,
 
-          // Tag Badges: 🟢 Boycott-Free, 🟢 Sustainable Sourcing, No Palm Oil, Vegan, Cruelty-Free
+          // Tag Badges: Boycott-Free, Sustainable Sourcing, No Palm Oil, Vegan, Cruelty-Free
           Wrap(
             spacing: 6.w,
             runSpacing: 6.h,
             children: alternative.tagBadges.map((badge) {
-              final isGreen = badge.contains('🟢') || badge.contains('Boycott') || badge.contains('Sustainable');
+              final cleanBadge = badge.replaceAll('🟢', '').trim();
+              final isGreen = cleanBadge.contains('Boycott') || cleanBadge.contains('Sustainable');
               final badgeColor = isGreen ? AppColors.safe : (isDark ? AppColors.darkSubText : AppColors.lightSubText);
 
               return Container(
@@ -201,13 +202,22 @@ class AlternativeProductCard extends StatelessWidget {
                     color: isGreen ? AppColors.safe.withValues(alpha: 0.25) : Colors.transparent,
                   ),
                 ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                    color: badgeColor,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isGreen) ...[
+                      Icon(Icons.verified_rounded, size: 12.sp, color: badgeColor),
+                      4.wt,
+                    ],
+                    Text(
+                      cleanBadge,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: badgeColor,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }).toList(),

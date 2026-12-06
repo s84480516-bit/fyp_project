@@ -5,6 +5,7 @@ import '../core/providers/theme_provider.dart';
 import 'package:cleanarchitecturetemplate/core/router/app_router.dart';
 import 'package:cleanarchitecturetemplate/app/injection_container.dart';
 
+import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/boycott_check/presentation/providers/boycott_check_provider.dart';
 import '../features/ingredient_analysis/presentation/providers/ingredient_analysis_provider.dart';
 import '../features/product_scanner/presentation/providers/scanner_provider.dart';
@@ -18,6 +19,7 @@ class AppName extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => di<ThemeProvider>()),
+        ChangeNotifierProvider(create: (_) => di<AuthProvider>()),
         ChangeNotifierProvider(create: (_) => di<ScannerProvider>()),
         ChangeNotifierProvider(create: (_) => di<IngredientAnalysisProvider>()),
         ChangeNotifierProvider(create: (_) => di<BoycottCheckProvider>()),

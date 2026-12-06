@@ -157,16 +157,22 @@ class ComparisonModal extends StatelessWidget {
 
             _buildComparisonRow(
               metric: 'Boycott Status',
-              originalVal: originalProduct.isBoycotted ? '🔴 Flagged' : '🟢 Clear',
-              altVal: '🟢 100% Free',
+              originalVal: originalProduct.isBoycotted ? 'Boycott Flagged' : 'Clear',
+              originalIcon: originalProduct.isBoycotted ? Icons.flag_rounded : Icons.check_circle_outline_rounded,
+              originalIconColor: originalProduct.isBoycotted ? AppColors.boycott : AppColors.safe,
+              altVal: '100% Boycott-Free',
+              altIcon: Icons.verified_rounded,
               isOriginalBetter: false,
               isDark: isDark,
             ),
 
             _buildComparisonRow(
               metric: 'Palm Oil',
-              originalVal: originalProduct.isBoycotted ? '⚠️ Sourced' : 'Trace',
-              altVal: '🌱 0% Palm Oil',
+              originalVal: originalProduct.isBoycotted ? 'Sourced' : 'Trace',
+              originalIcon: originalProduct.isBoycotted ? Icons.warning_amber_rounded : null,
+              originalIconColor: AppColors.warning,
+              altVal: '0% Palm Oil',
+              altIcon: Icons.eco_rounded,
               isOriginalBetter: false,
               isDark: isDark,
             ),
@@ -174,7 +180,8 @@ class ComparisonModal extends StatelessWidget {
             _buildComparisonRow(
               metric: 'Carbon Footprint',
               originalVal: 'Standard High',
-              altVal: '${alternative.carbonFootprintReduction.toStringAsFixed(0)}% CO₂',
+              altVal: '${alternative.carbonFootprintReduction.toStringAsFixed(0)}% CO2',
+              altIcon: Icons.trending_down_rounded,
               isOriginalBetter: false,
               isDark: isDark,
             ),
@@ -208,7 +215,10 @@ class ComparisonModal extends StatelessWidget {
   Widget _buildComparisonRow({
     required String metric,
     required String originalVal,
+    IconData? originalIcon,
+    Color? originalIconColor,
     required String altVal,
+    IconData? altIcon,
     required bool isOriginalBetter,
     required bool isDark,
   }) {
@@ -228,26 +238,53 @@ class ComparisonModal extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  originalVal,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkText : AppColors.lightText,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (originalIcon != null) ...[
+                      Icon(
+                        originalIcon,
+                        size: 14.sp,
+                        color: originalIconColor ??
+                            (isDark ? AppColors.darkText : AppColors.lightText),
+                      ),
+                      4.wt,
+                    ],
+                    Flexible(
+                      child: Text(
+                        originalVal,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? AppColors.darkText : AppColors.lightText,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Icon(Icons.arrow_forward_rounded, size: 16.sp, color: AppColors.safe),
               Expanded(
-                child: Text(
-                  altVal,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.safe,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (altIcon != null) ...[
+                      Icon(altIcon, size: 14.sp, color: AppColors.safe),
+                      4.wt,
+                    ],
+                    Flexible(
+                      child: Text(
+                        altVal,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.safe,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

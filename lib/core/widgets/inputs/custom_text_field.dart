@@ -154,7 +154,7 @@ class CustomTextField extends StatelessWidget {
             readOnly: readOnly,
             onTap: onTap,
             maxLength: maxLength,
-            style: textTheme.bodyLarge?.copyWith(color: AppColors.black),
+            style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurface),
             decoration: InputDecoration(
               hintText: hint,
               alignLabelWithHint: true,

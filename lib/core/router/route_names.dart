@@ -5,6 +5,7 @@ class RouteNames {
   static const String productDetails = '/product-details';
   static const String boycottAnalysis = '/boycott-analysis';
   static const String alternatives = '/alternatives';
+  static const String profile = '/profile';
 
   // Splash & Onboarding
   static const String splash = '/splash';

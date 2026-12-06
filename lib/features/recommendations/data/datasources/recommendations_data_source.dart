@@ -51,8 +51,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           description:
               'Single-origin Fairtrade cocoa powder. 100% slave-free certified supply chain supporting West African cooperative farmers.',
           tagBadges: [
-            '🟢 Boycott-Free',
-            '🟢 Sustainable Sourcing',
+            'Boycott-Free',
+            'Sustainable Sourcing',
             'No Palm Oil',
             'Vegan',
             'Cruelty-Free',
@@ -73,8 +73,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           description:
               'Cold-pressed raw Criollo cacao beans from organic Peruvian agroforestry plots without synthetic chemical additives.',
           tagBadges: [
-            '🟢 Boycott-Free',
-            '🟢 Sustainable Sourcing',
+            'Boycott-Free',
+            'Sustainable Sourcing',
             'No Palm Oil',
             'Vegan',
             'Cruelty-Free',
@@ -95,8 +95,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           description:
               'Velvety chocolate blend crafted with unrefined raw organic cane sugar and sustainably harvested beans.',
           tagBadges: [
-            '🟢 Boycott-Free',
-            '🟢 Sustainable Sourcing',
+            'Boycott-Free',
+            'Sustainable Sourcing',
             'No Palm Oil',
             'Vegan',
             'Cruelty-Free',
@@ -123,8 +123,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           description:
               'Original recipe brewed with real cola nut hand-harvested by farmers in Boma, Sierra Leone. Proceeds fund local village schools.',
           tagBadges: [
-            '🟢 Boycott-Free',
-            '🟢 Sustainable Sourcing',
+            'Boycott-Free',
+            'Sustainable Sourcing',
             'No Palm Oil',
             'Vegan',
             'Cruelty-Free',
@@ -145,8 +145,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           description:
               'Sparkling refreshment sweetened exclusively with organic agave and apple juice. Free from artificial colorants.',
           tagBadges: [
-            '🟢 Boycott-Free',
-            '🟢 Sustainable Sourcing',
+            'Boycott-Free',
+            'Sustainable Sourcing',
             'No Palm Oil',
             'Vegan',
             'Cruelty-Free',
