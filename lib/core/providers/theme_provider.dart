@@ -21,6 +21,12 @@ class ThemeProvider extends ChangeNotifier {
     _themeMode = ThemeMode.system;
     notifyListeners();
   }
+
+  void toggleTheme([bool? currentIsDark]) {
+    final dark = currentIsDark ?? (_themeMode == ThemeMode.dark);
+    _themeMode = dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
 }
 
 /// toggle them from UI

@@ -539,7 +539,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => themeProvider.toggleTheme(),
+                          onPressed: () => themeProvider.toggleTheme(isDark),
                           icon: Icon(
                             isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
                             color: Colors.white,

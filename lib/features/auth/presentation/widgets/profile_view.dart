@@ -307,7 +307,7 @@ class ProfileView extends StatelessWidget {
                         ),
                       ),
                       value: isDark,
-                      onChanged: (_) => themeProvider.toggleTheme(),
+                      onChanged: (_) => themeProvider.toggleTheme(isDark),
                     ),
                     if (user != null) ...[
                       const Divider(height: 1),
