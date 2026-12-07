@@ -18,35 +18,32 @@ class AlternativeProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cleanTags = alternative.tagBadges
+        .map((b) => b.replaceAll('🟢', '').trim())
+        .where((b) => b.isNotEmpty)
+        .take(3)
+        .toList();
 
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(18.r),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Row 1: Image, Title, Brand & Ethics Score Badge
+          // Header: Image + Name/Brand + Score Pill
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Product Image
               Container(
-                width: 72.w,
-                height: 72.h,
+                width: 60.w,
+                height: 60.w,
                 padding: EdgeInsets.all(6.r),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -59,11 +56,10 @@ class AlternativeProductCard extends StatelessWidget {
                       ? Image.network(
                           alternative.imageUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.eco_rounded,
-                                color: AppColors.primary,
-                              ),
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.eco_rounded,
+                            color: AppColors.primary,
+                          ),
                         )
                       : const Icon(
                           Icons.eco_rounded,
@@ -71,10 +67,7 @@ class AlternativeProductCard extends StatelessWidget {
                         ),
                 ),
               ),
-
               14.wt,
-
-              // Title & Brand
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,48 +82,34 @@ class AlternativeProductCard extends StatelessWidget {
                         color: isDark ? AppColors.darkText : AppColors.lightText,
                       ),
                     ),
-                    4.ht,
+                    3.ht,
                     Text(
                       alternative.brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: AppColors.accentMedium,
                       ),
                     ),
                   ],
                 ),
               ),
-
-              8.wt,
-
-              // Ethics Score Badge (e.g. 9.7/10)
+              10.wt,
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                 decoration: BoxDecoration(
                   color: AppColors.safeLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.safe.withValues(alpha: 0.3)),
                 ),
-                child: Column(
-                  children: [
-                    Text(
-                      alternative.ethicsScore.toStringAsFixed(1),
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.safe,
-                      ),
-                    ),
-                    Text(
-                      '/10',
-                      style: TextStyle(
-                        fontSize: 9.sp,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.safe,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  alternative.ethicsScore.toStringAsFixed(1),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.safe,
+                  ),
                 ),
               ),
             ],
@@ -138,9 +117,32 @@ class AlternativeProductCard extends StatelessWidget {
 
           12.ht,
 
-          // Local Organic Description
+          // Single clean benefit highlight
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 14.sp, color: AppColors.gold),
+              6.wt,
+              Expanded(
+                child: Text(
+                  alternative.comparisonMetric,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.gold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          8.ht,
+
           Text(
             alternative.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.sp,
               height: 1.4,
@@ -150,74 +152,25 @@ class AlternativeProductCard extends StatelessWidget {
 
           12.ht,
 
-          // Comparison Metric Banner (e.g., Lower Sugar Content (-40% vs. original))
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.25),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.trending_down_rounded,
-                  color: AppColors.primary,
-                  size: 18.sp,
-                ),
-                8.wt,
-                Expanded(
-                  child: Text(
-                    alternative.comparisonMetric,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          12.ht,
-
-          // Tag Badges: Boycott-Free, Sustainable Sourcing, No Palm Oil, Vegan, Cruelty-Free
           Wrap(
             spacing: 6.w,
             runSpacing: 6.h,
-            children: alternative.tagBadges.map((badge) {
-              final cleanBadge = badge.replaceAll('🟢', '').trim();
-              final isGreen = cleanBadge.contains('Boycott') || cleanBadge.contains('Sustainable');
-              final badgeColor = isGreen ? AppColors.safe : (isDark ? AppColors.darkSubText : AppColors.lightSubText);
-
+            children: cleanTags.map((badge) {
               return Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: isGreen ? AppColors.safeLight : (isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F0F0)),
+                  color: isDark
+                      ? const Color(0xFF232C36)
+                      : AppColors.accentLight,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isGreen ? AppColors.safe.withValues(alpha: 0.25) : Colors.transparent,
-                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isGreen) ...[
-                      Icon(Icons.verified_rounded, size: 12.sp, color: badgeColor),
-                      4.wt,
-                    ],
-                    Text(
-                      cleanBadge,
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w600,
-                        color: badgeColor,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppColors.darkText : AppColors.accent,
+                  ),
                 ),
               );
             }).toList(),
@@ -225,14 +178,12 @@ class AlternativeProductCard extends StatelessWidget {
 
           16.ht,
 
-          // Action Buttons: View Details & Compare
           Row(
             children: [
-              // Compare Button
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: onCompare,
-                  icon: Icon(Icons.compare_arrows_rounded, size: 16.sp, color: AppColors.primary),
+                  icon: Icon(Icons.compare_arrows_rounded, size: 16.sp),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
@@ -241,18 +192,18 @@ class AlternativeProductCard extends StatelessWidget {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accent,
                     padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 6.w),
-                    side: const BorderSide(color: AppColors.primary),
+                    side: BorderSide(
+                      color: isDark ? AppColors.darkBorder : AppColors.border,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
               ),
-
               10.wt,
-
-              // View Details Button
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: onViewDetails,
@@ -260,7 +211,7 @@ class AlternativeProductCard extends StatelessWidget {
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      'View Details',
+                      'Details',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),

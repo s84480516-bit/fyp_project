@@ -123,15 +123,31 @@ class CustomTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveRadius = borderRadius ?? 14.0;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
+    final fillColor = isDark ? const Color(0xFF131920) : const Color(0xFFF8FAFC);
+
+    OutlineInputBorder makeBorder(Color color, {double width = 1.2}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(effectiveRadius),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (title != null) ...[
           Text(
             title!,
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 13.sp,
+              color: isDark ? AppColors.darkText : AppColors.lightText,
+            ),
           ),
-          5.ht,
+          7.ht,
         ],
         SizedBox(
           height: height,
@@ -154,61 +170,48 @@ class CustomTextField extends StatelessWidget {
             readOnly: readOnly,
             onTap: onTap,
             maxLength: maxLength,
-            style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurface),
+            style: textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurface,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
+            ),
             decoration: InputDecoration(
               hintText: hint,
+              hintStyle: TextStyle(
+                color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w400,
+              ),
               alignLabelWithHint: true,
-              // do not show built-in error inside the decoration - we render it below
-              errorText: null,
-              border: borderRadius != null
-                  ? OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(borderRadius!),
-                      borderSide: BorderSide.none,
-                    )
-                  : null,
-              enabledBorder: borderRadius != null
-                  ? OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(borderRadius!),
-                      borderSide: BorderSide.none,
-                    )
-                  : null,
-              focusedBorder: borderRadius != null
-                  ? OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(borderRadius!),
-                      borderSide: BorderSide.none,
-                    )
-                  : null,
-              errorBorder: borderRadius != null
-                  ? OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(borderRadius!),
-                      borderSide: BorderSide.none,
-                    )
-                  : null,
-              focusedErrorBorder: borderRadius != null
-                  ? OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(borderRadius!),
-                      borderSide: BorderSide.none,
-                    )
-                  : null,
-              prefixIcon: prefixIcon != null
-                  ? Icon(prefixIcon, size: 20.w, color: colorScheme.primary)
-                  : prefixText != null
-                  ? Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 14.h,
-                      ),
-                      child: Text(
-                        prefixText!,
-                        style: textTheme.labelLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    )
-                  : null,
-              suffixIcon: suffixIcon,
+              errorText: errorText,
               filled: true,
-              isDense: true,
+              fillColor: fillColor,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 14.w,
+                vertical: 15.h,
+              ),
+              border: makeBorder(borderColor),
+              enabledBorder: makeBorder(borderColor),
+              focusedBorder: makeBorder(AppColors.accentMedium, width: 1.8),
+              errorBorder: makeBorder(AppColors.boycott, width: 1.4),
+              focusedErrorBorder: makeBorder(AppColors.boycott, width: 1.8),
+              prefixIcon: prefixIcon != null
+                  ? Icon(prefixIcon, size: 20.sp, color: AppColors.accentMedium)
+                  : prefixText != null
+                      ? Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 14.h,
+                          ),
+                          child: Text(
+                            prefixText!,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        )
+                      : null,
+              suffixIcon: suffixIcon,
             ),
             onTapOutside: (event) => FocusScope.of(context).unfocus(),
           ),

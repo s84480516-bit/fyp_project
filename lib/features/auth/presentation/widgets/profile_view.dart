@@ -62,13 +62,13 @@ class ProfileView extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(14.r),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
+                          color: isDark ? const Color(0xFF232C36) : AppColors.accentLight,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.person_outline_rounded,
                           size: 38.sp,
-                          color: AppColors.primary,
+                          color: isDark ? Colors.white : AppColors.accent,
                         ),
                       ),
                       14.ht,
@@ -106,8 +106,10 @@ class ProfileView extends StatelessWidget {
                                 ),
                               ),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                                side: const BorderSide(color: AppColors.primary),
+                                foregroundColor: isDark ? Colors.white : AppColors.accent,
+                                side: BorderSide(
+                                  color: isDark ? AppColors.darkBorder : AppColors.accent,
+                                ),
                                 padding: EdgeInsets.symmetric(vertical: 12.h),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -157,7 +159,7 @@ class ProfileView extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 30.r,
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.accent,
                         child: Text(
                           user.initials,
                           style: TextStyle(
@@ -198,7 +200,7 @@ class ProfileView extends StatelessWidget {
                                 Icon(
                                   Icons.verified_user_rounded,
                                   size: 14.sp,
-                                  color: AppColors.primary,
+                                  color: AppColors.gold,
                                 ),
                                 4.wt,
                                 Flexible(
@@ -209,7 +211,7 @@ class ProfileView extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 11.sp,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
+                                      color: AppColors.gold,
                                     ),
                                   ),
                                 ),

@@ -4,6 +4,7 @@ import 'package:cleanarchitecturetemplate/core/router/route_names.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/profile_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
+import '../../features/home/presentation/screens/about_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/product_scanner/domain/entities/product.dart';
 import '../../features/product_scanner/presentation/screens/scanner_screen.dart';
@@ -20,6 +21,11 @@ class AppRouter {
         path: RouteNames.home,
         name: 'home',
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.about,
+        name: 'about',
+        builder: (context, state) => const AboutScreen(),
       ),
       GoRoute(
         path: RouteNames.login,

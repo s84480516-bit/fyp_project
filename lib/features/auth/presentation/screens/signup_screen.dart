@@ -6,7 +6,6 @@ import '../../../../core/enums/app_enums.dart';
 import '../../../../core/extensions/responsive_extension.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/buttons/app_back_button.dart';
 import '../../../../core/widgets/inputs/custom_text_field.dart';
 import '../../../../core/widgets/loaders/custom_loader.dart';
@@ -67,9 +66,9 @@ class _SignupScreenState extends State<SignupScreen> {
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       body: Stack(
         children: [
-          // Subtle top food backdrop banner
+          // Top Food Backdrop Header
           SizedBox(
-            height: 210.h,
+            height: 220.h,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
@@ -77,9 +76,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 Image.asset(
                   AppAssets.foodBackdrop,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: const Color(0xFF1B3B20),
-                  ),
+                  errorBuilder: (_, __, ___) => Container(color: AppColors.accent),
                 ),
                 Container(
                   decoration: BoxDecoration(
@@ -87,9 +84,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withValues(alpha: 0.55),
+                        AppColors.accent.withValues(alpha: 0.65),
                         (isDark ? AppColors.darkBackground : AppColors.lightBackground)
-                            .withValues(alpha: 0.92),
+                            .withValues(alpha: 0.94),
                         isDark ? AppColors.darkBackground : AppColors.lightBackground,
                       ],
                     ),
@@ -102,23 +99,29 @@ class _SignupScreenState extends State<SignupScreen> {
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: const BoxConstraints(maxWidth: 460),
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const AppBackButton(),
-                      16.ht,
+                      18.ht,
 
-                      // Brand Header
                       Row(
                         children: [
                           Container(
-                            padding: EdgeInsets.all(10.r),
+                            padding: EdgeInsets.all(11.r),
                             decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: AppColors.accent,
                               borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.accent.withValues(alpha: 0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Icon(
                               Icons.person_add_alt_1_rounded,
@@ -126,7 +129,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               size: 24.sp,
                             ),
                           ),
-                          12.wt,
+                          14.wt,
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,8 +143,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                     letterSpacing: -0.4,
                                   ),
                                 ),
+                                2.ht,
                                 Text(
-                                  'Save scan history and track ethical choices',
+                                  'Track your ethical scans and saved history',
                                   style: TextStyle(
                                     fontSize: 12.sp,
                                     color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
@@ -153,21 +157,21 @@ class _SignupScreenState extends State<SignupScreen> {
                         ],
                       ),
 
-                      20.ht,
+                      22.ht,
 
                       Container(
-                        padding: EdgeInsets.all(20.r),
+                        padding: EdgeInsets.all(22.r),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.darkSurface : Colors.white,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: isDark ? AppColors.darkBorder : AppColors.border,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
                             ),
                           ],
                         ),
@@ -208,7 +212,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                     ],
                                   ),
                                 ),
-                                14.ht,
+                                16.ht,
                               ],
 
                               CustomTextField(
@@ -218,10 +222,10 @@ class _SignupScreenState extends State<SignupScreen> {
                                 prefixIcon: Icons.person_outline_rounded,
                                 fieldType: TextFieldType.name,
                                 keyboardType: TextInputType.name,
-                                borderRadius: 12,
+                                borderRadius: 14,
                               ),
 
-                              14.ht,
+                              16.ht,
 
                               CustomTextField(
                                 controller: _emailController,
@@ -230,10 +234,10 @@ class _SignupScreenState extends State<SignupScreen> {
                                 prefixIcon: Icons.mail_outline_rounded,
                                 fieldType: TextFieldType.email,
                                 keyboardType: TextInputType.emailAddress,
-                                borderRadius: 12,
+                                borderRadius: 14,
                               ),
 
-                              14.ht,
+                              16.ht,
 
                               CustomTextField(
                                 controller: _passwordController,
@@ -242,13 +246,16 @@ class _SignupScreenState extends State<SignupScreen> {
                                 prefixIcon: Icons.lock_outline_rounded,
                                 fieldType: TextFieldType.password,
                                 obscureText: _obscurePassword,
-                                borderRadius: 12,
+                                borderRadius: 14,
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscurePassword
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
                                     size: 20.sp,
+                                    color: isDark
+                                        ? AppColors.darkSubText
+                                        : AppColors.lightSubText,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -258,7 +265,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 ),
                               ),
 
-                              14.ht,
+                              16.ht,
 
                               CustomTextField(
                                 controller: _confirmPasswordController,
@@ -266,7 +273,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                 hint: 'Re-enter your password',
                                 prefixIcon: Icons.verified_user_outlined,
                                 obscureText: _obscureConfirm,
-                                borderRadius: 12,
+                                borderRadius: 14,
                                 customValidator: (value) {
                                   if (value == null || value.isEmpty) {
                                     return 'Please confirm your password';
@@ -282,6 +289,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
                                     size: 20.sp,
+                                    color: isDark
+                                        ? AppColors.darkSubText
+                                        : AppColors.lightSubText,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -291,16 +301,17 @@ class _SignupScreenState extends State<SignupScreen> {
                                 ),
                               ),
 
-                              22.ht,
+                              24.ht,
 
                               SizedBox(
                                 width: double.infinity,
-                                height: 50.h,
+                                height: 52.h,
                                 child: ElevatedButton(
                                   onPressed: authProvider.isLoading ? null : _submit,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
+                                    elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -321,7 +332,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
 
-                      18.ht,
+                      20.ht,
 
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -343,7 +354,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: AppColors.accentMedium,
                               ),
                             ),
                           ),

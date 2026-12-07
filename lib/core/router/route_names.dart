@@ -1,6 +1,7 @@
 class RouteNames {
   // ScanEth AI Core Routes
   static const String home = '/';
+  static const String about = '/about';
   static const String scanner = '/scanner';
   static const String productDetails = '/product-details';
   static const String boycottAnalysis = '/boycott-analysis';

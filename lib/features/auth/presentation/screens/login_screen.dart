@@ -61,9 +61,9 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       body: Stack(
         children: [
-          // Subtle top food backdrop banner
+          // Top Food Backdrop Header
           SizedBox(
-            height: 220.h,
+            height: 230.h,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
@@ -71,9 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Image.asset(
                   AppAssets.foodBackdrop,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: const Color(0xFF1B3B20),
-                  ),
+                  errorBuilder: (_, __, ___) => Container(color: AppColors.accent),
                 ),
                 Container(
                   decoration: BoxDecoration(
@@ -81,9 +79,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withValues(alpha: 0.55),
+                        AppColors.accent.withValues(alpha: 0.65),
                         (isDark ? AppColors.darkBackground : AppColors.lightBackground)
-                            .withValues(alpha: 0.92),
+                            .withValues(alpha: 0.94),
                         isDark ? AppColors.darkBackground : AppColors.lightBackground,
                       ],
                     ),
@@ -96,23 +94,29 @@ class _LoginScreenState extends State<LoginScreen> {
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: const BoxConstraints(maxWidth: 460),
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const AppBackButton(),
-                      18.ht,
+                      20.ht,
 
-                      // Brand mark
                       Row(
                         children: [
                           Container(
-                            padding: EdgeInsets.all(10.r),
+                            padding: EdgeInsets.all(11.r),
                             decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: AppColors.accent,
                               borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.accent.withValues(alpha: 0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Icon(
                               Icons.eco_rounded,
@@ -120,47 +124,49 @@ class _LoginScreenState extends State<LoginScreen> {
                               size: 24.sp,
                             ),
                           ),
-                          12.wt,
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Welcome Back',
-                                style: TextStyle(
-                                  fontSize: 24.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                                  letterSpacing: -0.4,
+                          14.wt,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome Back',
+                                  style: TextStyle(
+                                    fontSize: 24.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                                    letterSpacing: -0.4,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'Sign in to your ScanEth AI account',
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                                2.ht,
+                                Text(
+                                  'Sign in to continue to ScanEth AI',
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
 
-                      24.ht,
+                      26.ht,
 
-                      // Form Card
                       Container(
-                        padding: EdgeInsets.all(20.r),
+                        padding: EdgeInsets.all(22.r),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.darkSurface : Colors.white,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: isDark ? AppColors.darkBorder : AppColors.border,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
                             ),
                           ],
                         ),
@@ -201,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ],
                                   ),
                                 ),
-                                14.ht,
+                                16.ht,
                               ],
 
                               CustomTextField(
@@ -211,10 +217,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 prefixIcon: Icons.mail_outline_rounded,
                                 fieldType: TextFieldType.email,
                                 keyboardType: TextInputType.emailAddress,
-                                borderRadius: 12,
+                                borderRadius: 14,
                               ),
 
-                              16.ht,
+                              18.ht,
 
                               CustomTextField(
                                 controller: _passwordController,
@@ -222,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 hint: 'Enter your password',
                                 prefixIcon: Icons.lock_outline_rounded,
                                 obscureText: _obscurePassword,
-                                borderRadius: 12,
+                                borderRadius: 14,
                                 customValidator: (value) =>
                                     Validators.validateRequired(value, 'Password'),
                                 suffixIcon: IconButton(
@@ -231,6 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
                                     size: 20.sp,
+                                    color: isDark
+                                        ? AppColors.darkSubText
+                                        : AppColors.lightSubText,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -240,16 +249,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
 
-                              22.ht,
+                              24.ht,
 
                               SizedBox(
                                 width: double.infinity,
-                                height: 50.h,
+                                height: 52.h,
                                 child: ElevatedButton(
                                   onPressed: authProvider.isLoading ? null : _submit,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
+                                    elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -270,9 +280,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
 
-                      20.ht,
+                      22.ht,
 
-                      // Switch to Signup
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -293,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: AppColors.accentMedium,
                               ),
                             ),
                           ),
