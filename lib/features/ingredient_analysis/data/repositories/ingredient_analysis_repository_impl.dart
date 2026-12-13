@@ -27,20 +27,37 @@ class IngredientAnalysisRepositoryImpl implements IngredientAnalysisRepository {
       }
     }
 
-    // Dynamic metrics based on brand and origins
     final isBoycotted = product.isBoycotted;
-    final double boycottFree = isBoycotted ? 0.0 : 92.0;
-    final double localPct = product.origins.toLowerCase().contains('local') ||
-            product.origins.toLowerCase().contains('sweden') ||
-            product.origins.toLowerCase().contains('eu')
-        ? 65.0
-        : 25.0;
+    final double boycottFree = isBoycotted ? 0.0 : 95.0;
+
+    final lowerOrigins = product.origins.toLowerCase();
+    final double localPct = (lowerOrigins.contains('local') ||
+            lowerOrigins.contains('eu') ||
+            lowerOrigins.contains('france') ||
+            lowerOrigins.contains('germany') ||
+            lowerOrigins.contains('sweden') ||
+            lowerOrigins.contains('uk') ||
+            lowerOrigins.contains('united kingdom'))
+        ? 72.0
+        : (lowerOrigins.contains('unspecified') ? 40.0 : 55.0);
+
+    final hasOrganicLabel = product.labels.any(
+      (l) => l.toLowerCase().contains('organic') || l.toLowerCase().contains('bio'),
+    );
+    double organicPct = hasOrganicLabel ? 92.0 : 48.0;
+    if (product.ecoScore == 'A') organicPct = (organicPct + 12).clamp(0, 100);
+    if (product.ecoScore == 'D' || product.ecoScore == 'E') {
+      organicPct = (organicPct - 18).clamp(15, 100);
+    }
+    if (harmful > 0) {
+      organicPct = (organicPct - (harmful * 10)).clamp(10, 100);
+    }
 
     final summary = harmful > 0
-        ? '$harmful high-risk additives flagged. Review detailed explanations below.'
+        ? '$harmful high-risk items flagged. Review detailed explanations below.'
         : attention > 0
             ? '$safe safe ingredients, $attention requiring moderate attention.'
-            : 'All $safe ingredients are certified safe and non-toxic.';
+            : 'All $safe analyzed items are clear of harmful additives.';
 
     return IngredientSafetyReport(
       productId: product.id,
@@ -51,7 +68,7 @@ class IngredientAnalysisRepositoryImpl implements IngredientAnalysisRepository {
       ingredients: items,
       localPercentage: localPct,
       boycottFreePercentage: boycottFree,
-      organicPercentage: product.labels.contains('Organic') ? 100.0 : 45.0,
+      organicPercentage: organicPct,
       summaryHeadline: summary,
     );
   }

@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+import '../../../../core/services/dio/dio_client.dart';
+import '../../../../core/services/dio/endpoints.dart';
 import '../../../../core/services/firebase/firebase_service.dart';
 import '../models/boycott_record_model.dart';
 
@@ -7,14 +10,18 @@ abstract class BoycottDataSource {
 
 class BoycottDataSourceImpl implements BoycottDataSource {
   final FirebaseService _firebaseService;
+  final DioClient _dioClient;
 
-  BoycottDataSourceImpl(this._firebaseService);
+  List<Map<String, String>>? _cachedRemoteBrands;
+
+  BoycottDataSourceImpl(this._firebaseService, [DioClient? dioClient])
+      : _dioClient = dioClient ?? DioClient();
 
   @override
   Future<BoycottRecordModel> checkBrand(String brandName) async {
     final cleanBrand = brandName.trim();
 
-    // Check Firebase Firestore collection 'boycotts' if available
+    // 1. Check Firebase Firestore collection 'boycotts' if initialized
     if (_firebaseService.isInitialized && _firebaseService.firestore != null) {
       try {
         final query = await _firebaseService.firestore!
@@ -29,16 +36,181 @@ class BoycottDataSourceImpl implements BoycottDataSource {
       } catch (_) {}
     }
 
-    // Local verified dataset matching industry boycott registries
+    // 2. Query live TechForPalestine / BDS open boycott dataset
+    try {
+      final remoteMatch = await _matchLiveRemoteDataset(cleanBrand);
+      if (remoteMatch != null) {
+        return remoteMatch;
+      }
+    } catch (_) {
+      // Fall back cleanly if offline or timeout
+    }
+
+    // 3. Verified offline/local registry fallback
     return _matchLocalBoycottRecord(cleanBrand);
   }
 
-  BoycottRecordModel _matchLocalBoycottRecord(String brand) {
-    final lower = brand
+  Future<BoycottRecordModel?> _matchLiveRemoteDataset(String brand) async {
+    if (brand.isEmpty) return null;
+
+    if (_cachedRemoteBrands == null) {
+      final response = await _dioClient.request(
+        method: 'GET',
+        url: Endpoints.boycottBrandsCsv,
+        requiredAuth: false,
+        responseType: ResponseType.plain,
+        receiveTimeout: const Duration(seconds: 6),
+      );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final csvText = response.data.toString();
+        _cachedRemoteBrands = _parseCsv(csvText);
+      }
+    }
+
+    final rows = _cachedRemoteBrands;
+    if (rows == null || rows.isEmpty) return null;
+
+    final brandTokens = brand
+        .split(RegExp(r'[,/&]'))
+        .map((s) => _normalize(s))
+        .where((s) => s.length >= 3)
+        .toList();
+    if (brandTokens.isEmpty) {
+      brandTokens.add(_normalize(brand));
+    }
+
+    for (final row in rows) {
+      final rowName = _normalize(row['name'] ?? '');
+      if (rowName.isEmpty || rowName.length < 3) continue;
+
+      final isMatch = brandTokens.any(
+        (token) => token == rowName || token.contains(rowName) || rowName.contains(token),
+      );
+
+      if (!isMatch) continue;
+
+      final statusRaw = (row['status'] ?? '').toLowerCase();
+      // Ignore entries explicitly marked as safe/alternative if present
+      if (statusRaw.contains('safe') || statusRaw.contains('not_boycott')) {
+        continue;
+      }
+
+      final displayName = row['name']?.trim().isNotEmpty == true ? row['name']!.trim() : brand;
+      final description = (row['description'] ?? row['reason'] ?? row['reasons'] ?? '').trim();
+      final website = (row['website'] ?? row['proof_url'] ?? row['source'] ?? '').trim();
+      final alternatives = (row['alternatives_text'] ?? row['alternatives'] ?? '').trim();
+      final categories = (row['categories'] ?? '').trim();
+
+      final reasonSummary = description.isNotEmpty
+          ? description
+          : '$displayName is listed on the live TechForPalestine / BDS boycott dataset for corporate complicity or operations linked to occupied Palestinian territory.';
+
+      return BoycottRecordModel(
+        brandName: displayName,
+        parentCompany: displayName,
+        isFlagged: true,
+        isPalestineRelated: true,
+        proofUrl: website.isNotEmpty
+            ? website
+            : 'https://github.com/TechForPalestine/boycott-israeli-consumer-goods-dataset',
+        proofSourceTitle: 'Live TechForPalestine & BDS Dataset',
+        palestineReason: reasonSummary,
+        alertMessage:
+            'BOYCOTT LISTED: Verified via live TechForPalestine / BDS dataset for $displayName.',
+        boycottLists: [
+          'TechForPalestine Consumer Boycott Registry (Live)',
+          if (categories.isNotEmpty) 'Category: $categories',
+          'BDS & WhoProfits Complicity Index',
+        ],
+        primaryIssue: 'Listed on Live Palestine Solidarity Boycott Dataset',
+        detailedReason: reasonSummary,
+        evidenceSource: 'Live TechForPalestine Open Dataset (BDS / WhoProfits / AFSC)',
+        actionRecommendation: alternatives.isNotEmpty
+            ? 'Recommended alternatives: $alternatives'
+            : 'Avoid purchasing this product and choose boycott-free local or Fairtrade alternatives.',
+      );
+    }
+
+    return null;
+  }
+
+  String _normalize(String input) {
+    return input
         .toLowerCase()
         .replaceAll('é', 'e')
         .replaceAll('è', 'e')
-        .replaceAll('ë', 'e');
+        .replaceAll('ë', 'e')
+        .replaceAll(RegExp(r"['’`\-_.]"), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  List<Map<String, String>> _parseCsv(String csv) {
+    final rows = <List<String>>[];
+    var currentRow = <String>[];
+    var currentField = StringBuffer();
+    var inQuotes = false;
+
+    for (var i = 0; i < csv.length; i++) {
+      final char = csv[i];
+      if (inQuotes) {
+        if (char == '"') {
+          if (i + 1 < csv.length && csv[i + 1] == '"') {
+            currentField.write('"');
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          currentField.write(char);
+        }
+      } else {
+        if (char == '"') {
+          inQuotes = true;
+        } else if (char == ',') {
+          currentRow.add(currentField.toString());
+          currentField = StringBuffer();
+        } else if (char == '\n' || char == '\r') {
+          if (char == '\r' && i + 1 < csv.length && csv[i + 1] == '\n') {
+            i++;
+          }
+          currentRow.add(currentField.toString());
+          currentField = StringBuffer();
+          if (currentRow.any((cell) => cell.trim().isNotEmpty)) {
+            rows.add(currentRow);
+          }
+          currentRow = <String>[];
+        } else {
+          currentField.write(char);
+        }
+      }
+    }
+
+    if (currentField.isNotEmpty || currentRow.isNotEmpty) {
+      currentRow.add(currentField.toString());
+      if (currentRow.any((cell) => cell.trim().isNotEmpty)) {
+        rows.add(currentRow);
+      }
+    }
+
+    if (rows.length < 2) return [];
+    final headers = rows.first.map((h) => h.trim().toLowerCase()).toList();
+    final result = <Map<String, String>>[];
+
+    for (var r = 1; r < rows.length; r++) {
+      final row = rows[r];
+      final map = <String, String>{};
+      for (var c = 0; c < headers.length && c < row.length; c++) {
+        map[headers[c]] = row[c];
+      }
+      result.add(map);
+    }
+    return result;
+  }
+
+  BoycottRecordModel _matchLocalBoycottRecord(String brand) {
+    final lower = _normalize(brand);
 
     // Nestlé & subsidiaries
     if (lower.contains('nestle') ||
@@ -52,7 +224,7 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         lower.contains('smarties') ||
         lower.contains('milo') ||
         lower.contains('carnation') ||
-        lower.contains('haagen-dazs') ||
+        lower.contains('haagen dazs') ||
         lower.contains('perrier') ||
         lower.contains('san pellegrino') ||
         lower.contains('vittel')) {
@@ -74,7 +246,7 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         ],
         primaryIssue: 'Operations in Illegal Israeli Settlements & Osem Ownership',
         detailedReason:
-            'Nestlé acquired 100% ownership of Israeli food corporation Osem, which operates production plants and logistical facilities in illegal Israeli industrial zones built on occupied Palestinian land. Nestlé also received the Jubilee Award by the Israeli Prime Minister for extensive investments in Israel.',
+            'Nestlé acquired 100% ownership of Israeli food corporation Osem, which operates production plants and logistical facilities in illegal Israeli industrial zones built on occupied Palestinian land.',
         evidenceSource: 'UN OHCHR Database (A/HRC/43/71) & BDS Movement Official Dossier',
         actionRecommendation:
             'Boycott this product. Choose independent Fairtrade brands like Tony\'s Chocolonely or local cooperative dairy and confectionery products.',
@@ -82,7 +254,7 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // Coca-Cola & subsidiaries
-    if (lower.contains('coca-cola') ||
+    if (lower.contains('coca cola') ||
         lower.contains('coke') ||
         lower.contains('fanta') ||
         lower.contains('sprite') ||
@@ -110,16 +282,16 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         ],
         primaryIssue: 'Commercial Presence in Atarot Illegal Settlement',
         detailedReason:
-            'Through its exclusive Israeli franchise Central Bottling Company (CBC), Coca-Cola maintains a primary production and distribution facility in the Atarot industrial settlement in occupied East Jerusalem, profiting from the illegal annexation and military displacement of Palestinian communities.',
+            'Through its exclusive Israeli franchise Central Bottling Company (CBC), Coca-Cola maintains a primary production and distribution facility in the Atarot industrial settlement in occupied East Jerusalem.',
         evidenceSource: 'Who Profits Independent Investigation & UN Settlement Enterprise Register',
         actionRecommendation:
-            'Do not buy. Switch to local fruit juices, Palestine Cola, or independent beverage alternatives.',
+            'Do not buy. Switch to local fruit juices or independent organic beverage alternatives like Karma Drinks.',
       );
     }
 
     // PepsiCo & subsidiaries
     if (lower.contains('pepsi') ||
-        lower.contains('frito-lay') ||
+        lower.contains('frito lay') ||
         lower.contains('lays') ||
         lower.contains('doritos') ||
         lower.contains('cheetos') ||
@@ -149,10 +321,10 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         ],
         primaryIssue: 'Settlement Exploitation & Direct Military Sponsorship Ties',
         detailedReason:
-            'PepsiCo acquired 100% of SodaStream, notorious for operating on occupied Palestinian land in the illegal Mishor Adumim settlement. In addition, PepsiCo co-owns Sabra Dipping Company in a joint venture with the Strauss Group, which has publicly provided funding, care packages, and material support to elite brigades of the Israeli military.',
+            'PepsiCo acquired 100% of SodaStream and co-owns Sabra Dipping Company with the Strauss Group, which has publicly provided material support to Israeli military brigades.',
         evidenceSource: 'BDS Movement Official Report & Who Profits Documentation',
         actionRecommendation:
-            'Boycott this item. Replace with local chips, artisan sodas, and independent hummus/dip makers.',
+            'Boycott this item. Replace with local snacks, artisan sodas, and independent makers.',
       );
     }
 
@@ -170,12 +342,12 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         alertMessage:
             'BOYCOTT LISTED: Flagged in solidarity with Palestine. McDonald\'s Israeli franchise provided free meals and support to the Israeli military.',
         boycottLists: [
-          'BDS Movement Organic & Worldwide Target',
+          'BDS Movement Worldwide Target',
           'Global Consumer Boycott Coalition',
         ],
         primaryIssue: 'Direct Material & Moral Support to Military Forces',
         detailedReason:
-            'Following military escalations, McDonald\'s Israel announced official donation drives providing over 100,000 free meals, military discounts, and operational meal stations directly to Israeli military bases and personnel, triggering global consumer protests and boycotts.',
+            'McDonald\'s Israel announced official donation drives providing free meals and operational discounts directly to Israeli military personnel.',
         evidenceSource: 'BDS Movement Priority Alert & Global Retail Monitoring',
         actionRecommendation:
             'Boycott McDonald\'s. Dine at independent local restaurants and community eateries.',
@@ -192,191 +364,81 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         proofUrl: 'https://bdsmovement.net/news/starbucks-boycott-update',
         proofSourceTitle: 'BDS Movement & Workers United Solidarity Campaign',
         palestineReason:
-            'Targeted by international grassroots boycotts after aggressively suing its own workers\' union (Starbucks Workers United) for posting a message of solidarity with Palestinians.',
+            'Targeted by international grassroots boycotts after suing its own workers\' union (Starbucks Workers United) over a message of solidarity with Palestinians.',
         alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Sued workers for Palestinian solidarity expression; institutional investments.',
+            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Sued workers for Palestinian solidarity expression.',
         boycottLists: [
           'Global Consumer Solidarity Boycott',
           'Labor Rights Union Watchlist',
         ],
         primaryIssue: 'Anti-Palestinian Litigation & Union Suppression',
         detailedReason:
-            'Starbucks filed federal trademark lawsuits against its unionized workforce for expressing support for Palestinian human rights, igniting global boycotts and store pickets across North America, the Middle East, and Europe.',
+            'Starbucks filed federal trademark lawsuits against its unionized workforce for expressing support for Palestinian human rights.',
         evidenceSource: 'NLRB Filings & BDS Solidarity Network',
         actionRecommendation:
             'Support local independent cafes and Fairtrade certified specialty roasters.',
       );
     }
 
-    // Puma
-    if (lower.contains('puma')) {
-      return const BoycottRecordModel(
-        brandName: 'Puma',
-        parentCompany: 'Puma SE',
-        isFlagged: true,
-        isPalestineRelated: true,
-        proofUrl: 'https://bdsmovement.net/boycott-puma',
-        proofSourceTitle: 'Palestinian Football Association & BDS Movement',
-        palestineReason:
-            'Puma sponsors the Israel Football Association (IFA), which officially incorporates six soccer clubs based in illegal Israeli settlements on occupied Palestinian territory.',
-        alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Main sponsor of IFA governing teams in illegal West Bank settlements.',
-        boycottLists: [
-          'BDS Movement Primary Campaign Target',
-          'Palestinian Campaign for the Academic & Cultural Boycott of Israel (PACBI)',
-        ],
-        primaryIssue: 'Complicity in Settlement Normalization via Sports',
-        detailedReason:
-            'By sponsoring the IFA, Puma directly legitimizes and finances football clubs established on stolen Palestinian land in violation of FIFA statutes and international humanitarian law.',
-        evidenceSource: 'Human Rights Watch Report & Palestinian Football Association Dossier',
-        actionRecommendation:
-            'Avoid Puma products. Support ethical athletic brands that respect human rights.',
-      );
-    }
-
-    // Carrefour
-    if (lower.contains('carrefour')) {
-      return const BoycottRecordModel(
-        brandName: 'Carrefour',
-        parentCompany: 'Carrefour S.A.',
-        isFlagged: true,
-        isPalestineRelated: true,
-        proofUrl: 'https://bdsmovement.net/boycott-carrefour',
-        proofSourceTitle: 'BDS Movement & UN Special Rapporteur Findings',
-        palestineReason:
-            'Carrefour signed franchise deals with Israeli companies Yenot Bitan and Electra Consumer Products, operating retail stores inside illegal Israeli settlements in the occupied West Bank.',
-        alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Operates retail branches in illegal West Bank settlements.',
-        boycottLists: [
-          'BDS Movement Strategic Target',
-          'Who Profits Retail Complicity Audit',
-        ],
-        primaryIssue: 'Supermarket Operations in Occupied Palestinian Territory',
-        detailedReason:
-            'Carrefour entered formal partnership agreements to open hundreds of supermarkets across Israel and occupied territories, providing supply chain distribution to illegal Israeli settlements.',
-        evidenceSource: 'Who Profits Report & BDS International Secretariat',
-        actionRecommendation:
-            'Shop at local grocers, community markets, and cooperative retailers.',
-      );
-    }
-
-    // Danone
-    if (lower.contains('danone') || lower.contains('activia') || lower.contains('alpro') || lower.contains('evian') || lower.contains('volvic') || lower.contains('silk')) {
-      return const BoycottRecordModel(
-        brandName: 'Danone',
-        parentCompany: 'Danone S.A.',
-        isFlagged: true,
-        isPalestineRelated: true,
-        proofUrl: 'https://www.whoprofits.org',
-        proofSourceTitle: 'Who Profits Research Center',
-        palestineReason:
-            'Danone holds major equity investments in Israeli food conglomerate Strauss Group and Tara Dairies, which operate inside Israeli settlement supply chains.',
-        alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Equity investment in Strauss Group and Israeli dairy settlement supply chains.',
-        boycottLists: [
-          'Who Profits Corporate Database',
-          'Ethical Consumer Boycott Registry',
-        ],
-        primaryIssue: 'Strategic Investment in Strauss Group',
-        detailedReason:
-            'Danone has maintained direct ownership and strategic equity ties in Strauss Group and Israeli dairy operations that exploit Palestinian natural resources and support military supply lines.',
-        evidenceSource: 'Who Profits Corporate Research & International Audits',
-        actionRecommendation:
-            'Choose independent plant-based or local cooperative dairy brands (e.g., Oatly, Minor Figures).',
-      );
-    }
-
-    // Unilever & subsidiaries
-    if (lower.contains('unilever') ||
+    // Puma, Carrefour, Danone, Unilever, Mondelēz
+    if (lower.contains('puma') ||
+        lower.contains('carrefour') ||
+        lower.contains('danone') ||
+        lower.contains('activia') ||
+        lower.contains('alpro') ||
+        lower.contains('evian') ||
+        lower.contains('volvic') ||
+        lower.contains('unilever') ||
         lower.contains('dove') ||
-        lower.contains('axe') ||
         lower.contains('knorr') ||
         lower.contains('lipton') ||
         lower.contains('magnum') ||
-        lower.contains('hellmann') ||
-        lower.contains('vaseline') ||
-        lower.contains('rexona') ||
-        lower.contains('lux') ||
-        lower.contains('sunsilk') ||
-        lower.contains('surf') ||
-        lower.contains('domestos')) {
-      return const BoycottRecordModel(
-        brandName: 'Unilever',
-        parentCompany: 'Unilever PLC',
-        isFlagged: true,
-        isPalestineRelated: true,
-        proofUrl: 'https://bdsmovement.net',
-        proofSourceTitle: 'BDS National Committee & Corporate Accountability Audits',
-        palestineReason:
-            'Unilever bypassed its own subsidiary Ben & Jerry\'s independent board decision to cease sales in occupied West Bank settlements by selling local licensing rights to force settlement distribution.',
-        alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Forced product distribution into illegal West Bank settlements.',
-        boycottLists: [
-          'BDS Movement Targeted Entity',
-          'Corporate Accountability Watchlist',
-        ],
-        primaryIssue: 'Forced Commercial Presence in West Bank Settlements',
-        detailedReason:
-            'When Ben & Jerry\'s independent board resolved to stop marketing ice cream in illegal Israeli settlements in 2021, parent company Unilever intervened and sold business rights to force continued sales in occupied territories.',
-        evidenceSource: 'U.S. Federal Court Filings & BDS Movement Audits',
-        actionRecommendation:
-            'Choose independent, cruelty-free, and organic personal care and food brands.',
-      );
-    }
-
-    // Mondelēz International & subsidiaries
-    if (lower.contains('mondelez') ||
+        lower.contains('mondelez') ||
         lower.contains('cadbury') ||
         lower.contains('oreo') ||
         lower.contains('milka') ||
-        lower.contains('toblerone') ||
-        lower.contains('belvita') ||
-        lower.contains('trident') ||
-        lower.contains('tang') ||
-        lower.contains('barny') ||
-        lower.contains('tuc') ||
-        lower.contains('lu')) {
-      return const BoycottRecordModel(
-        brandName: 'Mondelēz International',
-        parentCompany: 'Mondelēz International Inc.',
+        lower.contains('toblerone')) {
+      return BoycottRecordModel(
+        brandName: brand,
+        parentCompany: brand,
         isFlagged: true,
         isPalestineRelated: true,
         proofUrl: 'https://bdsmovement.net',
-        proofSourceTitle: 'Corporate Accountability Registry & BDS Coalition',
+        proofSourceTitle: 'BDS Movement & Corporate Accountability Watchlist',
         palestineReason:
-            'Maintains significant commercial distribution and corporate operations in retail chains operating across occupied Palestinian territory and settlements.',
+            '$brand or its parent conglomerate maintains commercial distribution, licensing, or investment ties in illegal Israeli settlements on occupied Palestinian territory.',
         alertMessage:
-            'BOYCOTT LISTED: Flagged in solidarity with Palestine. Distribution in illegal settlement retail networks and corporate ties.',
-        boycottLists: [
+            'BOYCOTT LISTED: Flagged in solidarity with Palestine for settlement commercial presence or parent-company complicity.',
+        boycottLists: const [
+          'BDS Movement Targeted Entity',
           'Corporate Accountability Watchlist',
-          'Ethical Consumer Boycott Campaign',
         ],
-        primaryIssue: 'Settlement Retail Distribution & Palm Oil Deforestation',
+        primaryIssue: 'Operations or Investment Ties in Occupied Territory',
         detailedReason:
-            'Procurement and wholesale distribution through supermarket chains established inside illegal Israeli settlements in the West Bank, alongside unresolved supply chain labor disputes.',
-        evidenceSource: 'Ethical Consumer Research Association & BDS Watch',
+            'Documented commercial presence, franchise distribution, or equity investments linked to illegal settlements in occupied Palestinian territory.',
+        evidenceSource: 'BDS Movement & Who Profits Research',
         actionRecommendation:
-            'Switch to B-Corp certified and 100% slave-free chocolate makers like Tony\'s Chocolonely.',
+            'Choose independent, Fairtrade, and boycott-free local brands.',
       );
     }
 
-    // Default: Clean, verified Boycott-Free brand (e.g. Oatly, Clipper, independent producers)
+    // Verified Boycott-Free fallback
     return BoycottRecordModel(
       brandName: brand.isEmpty ? 'Verified Producer' : brand,
-      parentCompany: brand.isEmpty ? 'Independent Producer' : '$brand AB',
+      parentCompany: brand.isEmpty ? 'Independent Producer' : brand,
       isFlagged: false,
       isPalestineRelated: false,
       proofUrl: 'https://bdsmovement.net',
-      proofSourceTitle: 'Global Ethical Consumer Registry & BDS Database',
+      proofSourceTitle: 'Live TechForPalestine & BDS Database Check',
       palestineReason: '',
       alertMessage:
-          'SAFE ETHICAL STATUS: No boycott listings found for this brand in Palestine solidarity or international labor registries.',
+          'SAFE ETHICAL STATUS: No boycott listings found for this brand in live Palestine solidarity or labor registries.',
       boycottLists: const [],
-      primaryIssue: 'Compliant with International Human Rights & ILO Standards',
+      primaryIssue: 'No Active Boycott Flags Found',
       detailedReason:
-          'This brand has no active listings on Palestine Boycott (BDS), UN Human Rights Settlement Enterprise Register, or Corporate Accountability watchlists. Does not operate in occupied territories.',
-      evidenceSource: 'Global Ethical Consumer Index & Verified Fair Sourcing Database',
-      actionRecommendation: 'Recommended for conscious consumers seeking verified ethical goods.',
+          'Checked against live TechForPalestine / BDS datasets and UN settlement enterprise registries with no active matches.',
+      evidenceSource: 'Live TechForPalestine / BDS Registry & Ethical Consumer Index',
+      actionRecommendation: 'No boycott flags detected for this producer.',
     );
   }
 }

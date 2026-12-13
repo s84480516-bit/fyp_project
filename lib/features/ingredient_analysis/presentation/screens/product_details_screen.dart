@@ -7,6 +7,7 @@ import '../../../../core/extensions/responsive_extension.dart';
 import '../../../../core/widgets/buttons/app_back_button.dart';
 import '../../../../core/widgets/loaders/custom_loader.dart';
 import 'package:cleanarchitecturetemplate/features/product_scanner/domain/entities/product.dart';
+import '../../../boycott_check/presentation/providers/boycott_check_provider.dart';
 import '../../domain/entities/ingredient_safety_report.dart';
 import '../providers/ingredient_analysis_provider.dart';
 import '../widgets/ethical_progress_bar.dart';
@@ -30,14 +31,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<IngredientAnalysisProvider>().analyzeProduct(widget.product);
+      context.read<BoycottCheckProvider>().checkBrand(widget.product);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final analysisProvider = context.watch<IngredientAnalysisProvider>();
+    final boycottProvider = context.watch<BoycottCheckProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final report = analysisProvider.report;
+    final isBoycotted = boycottProvider.record?.isFlagged ?? widget.product.isBoycotted;
+    final effectiveProduct = widget.product.copyWith(isBoycotted: isBoycotted);
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -180,12 +185,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Boycott Flag Alert Banner if boycotted
-                        if (widget.product.isBoycotted) ...[
+                        if (isBoycotted) ...[
                           InkWell(
                             onTap: () {
                               context.push(
                                 RouteNames.boycottAnalysis,
-                                extra: widget.product,
+                                extra: effectiveProduct,
                               );
                             },
                             borderRadius: BorderRadius.circular(16),
@@ -320,7 +325,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   onPressed: () {
                     context.push(
                       RouteNames.boycottAnalysis,
-                      extra: widget.product,
+                      extra: effectiveProduct,
                     );
                   },
                   icon: Icon(
@@ -355,7 +360,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   onPressed: () {
                     context.push(
                       RouteNames.alternatives,
-                      extra: widget.product,
+                      extra: effectiveProduct,
                     );
                   },
                   icon: Icon(Icons.swap_horiz_rounded, size: 20.sp),

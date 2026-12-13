@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../domain/entities/product.dart';
@@ -51,6 +52,11 @@ class ScannerProvider extends ChangeNotifier {
   bool _isSearching = false;
   bool get isSearching => _isSearching;
 
+  String _lastSearchQuery = '';
+  String get lastSearchQuery => _lastSearchQuery;
+
+  Timer? _searchDebounce;
+
   int _selectedNavIndex = 0;
   int get selectedNavIndex => _selectedNavIndex;
 
@@ -96,7 +102,7 @@ class ScannerProvider extends ChangeNotifier {
       notifyListeners();
       return product;
     } catch (e) {
-      _errorMessage = 'Could not retrieve product information: ${e.toString()}';
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
       _status = ScannerStatus.error;
       notifyListeners();
       return null;
@@ -104,7 +110,11 @@ class ScannerProvider extends ChangeNotifier {
   }
 
   Future<void> searchProducts(String query) async {
-    if (query.trim().isEmpty) {
+    _searchDebounce?.cancel();
+    final trimmed = query.trim();
+    _lastSearchQuery = trimmed;
+
+    if (trimmed.isEmpty) {
       _searchResults = [];
       _isSearching = false;
       notifyListeners();
@@ -114,17 +124,31 @@ class ScannerProvider extends ChangeNotifier {
     _isSearching = true;
     notifyListeners();
 
-    try {
-      _searchResults = await _searchProductsUseCase(query);
-    } catch (e) {
-      _searchResults = [];
-    } finally {
-      _isSearching = false;
-      notifyListeners();
-    }
+    final completer = Completer<void>();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final results = await _searchProductsUseCase(trimmed);
+        if (_lastSearchQuery == trimmed) {
+          _searchResults = results;
+        }
+      } catch (e) {
+        if (_lastSearchQuery == trimmed) {
+          _searchResults = [];
+        }
+      } finally {
+        if (_lastSearchQuery == trimmed) {
+          _isSearching = false;
+          notifyListeners();
+        }
+        if (!completer.isCompleted) completer.complete();
+      }
+    });
+    return completer.future;
   }
 
   void clearSearch() {
+    _searchDebounce?.cancel();
+    _lastSearchQuery = '';
     _searchResults = [];
     _isSearching = false;
     notifyListeners();
@@ -138,6 +162,7 @@ class ScannerProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _scannerController?.dispose();
     super.dispose();
   }

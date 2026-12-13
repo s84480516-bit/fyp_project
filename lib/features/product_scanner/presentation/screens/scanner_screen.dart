@@ -43,6 +43,25 @@ class _ScannerScreenState extends State<ScannerScreen> {
     context.push(RouteNames.productDetails, extra: product);
   }
 
+  void _handleBarcodeLookup(ScannerProvider provider, String barcode) {
+    provider.onBarcodeDetected(barcode).then((product) {
+      if (!mounted) return;
+      if (product != null) {
+        _onProductScanned(product);
+      } else {
+        final msg = provider.errorMessage ?? 'Product not found in Open Food Facts.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.boycott,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        provider.resetScanner();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final scannerProvider = context.watch<ScannerProvider>();
@@ -204,7 +223,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
           Expanded(
             child: Stack(
               children: [
-                if (scannerProvider.searchResults.isNotEmpty || scannerProvider.isSearching)
+                if (scannerProvider.lastSearchQuery.isNotEmpty ||
+                    scannerProvider.searchResults.isNotEmpty ||
+                    scannerProvider.isSearching)
                   _buildSearchResults(scannerProvider, isDark)
                 else if (scannerProvider.selectedNavIndex == 1)
                   _buildSearchTabView(scannerProvider, isDark)
@@ -289,11 +310,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             for (final barcode in barcodes) {
               final rawValue = barcode.rawValue;
               if (rawValue != null && rawValue.isNotEmpty) {
-                provider.onBarcodeDetected(rawValue).then((product) {
-                  if (product != null && mounted) {
-                    _onProductScanned(product);
-                  }
-                });
+                _handleBarcodeLookup(provider, rawValue);
                 break;
               }
             }
@@ -359,13 +376,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
               );
             },
-            onQuickScan: (code) {
-              provider.onBarcodeDetected(code).then((product) {
-                if (product != null && mounted) {
-                  _onProductScanned(product);
-                }
-              });
-            },
+            onQuickScan: (code) => _handleBarcodeLookup(provider, code),
           ),
         ),
       ],
@@ -381,13 +392,45 @@ class _ScannerScreenState extends State<ScannerScreen> {
             const CustomLoader(color: AppColors.primary),
             12.ht,
             Text(
-              'Searching Open Food Facts...',
+              'Searching live Open Food Facts...',
               style: TextStyle(
                 fontSize: 14.sp,
                 color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
               ),
             ),
           ],
+        ),
+      );
+    }
+
+    if (provider.searchResults.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(24.r),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.search_off_rounded, size: 52.sp, color: Colors.grey),
+              12.ht,
+              Text(
+                'No matching products found',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.darkText : AppColors.lightText,
+                ),
+              ),
+              6.ht,
+              Text(
+                'Try another brand or product name, or scan the barcode directly.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }

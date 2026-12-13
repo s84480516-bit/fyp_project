@@ -9,7 +9,7 @@ class RecommendationsDi {
   void init() {
     // Data Source
     di.registerLazySingleton<RecommendationsDataSource>(
-      () => RecommendationsDataSourceImpl(di()),
+      () => RecommendationsDataSourceImpl(di(), di()),
     );
 
     // Repository

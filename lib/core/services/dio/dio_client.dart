@@ -34,12 +34,16 @@ class DioClient {
     T Function(dynamic data)? decoder,
     Function(double)? onProgress,
     bool? requiredAuth,
+    ResponseType? responseType,
+    Duration? receiveTimeout,
   }) async {
     try {
       final options = Options(
         method: method,
         headers: headers,
-        extra: {'requiresAuth': requiredAuth},
+        responseType: responseType,
+        receiveTimeout: receiveTimeout,
+        extra: {'requiresAuth': requiredAuth ?? false},
       );
       final response = await _dio.request(
         url,

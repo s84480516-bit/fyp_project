@@ -9,7 +9,7 @@ class BoycottCheckDi {
   void init() {
     // Data Source
     di.registerLazySingleton<BoycottDataSource>(
-      () => BoycottDataSourceImpl(di()),
+      () => BoycottDataSourceImpl(di(), di()),
     );
 
     // Repository

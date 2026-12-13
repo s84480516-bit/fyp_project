@@ -15,11 +15,18 @@ class AboutScreen extends StatelessWidget {
     final scannerProvider = context.read<ScannerProvider>();
     final authProvider = context.read<AuthProvider>();
     final product = await scannerProvider.onBarcodeDetected(barcode);
-    if (product != null && context.mounted) {
+    if (!context.mounted) return;
+    if (product != null) {
       await authProvider.recordScan(isBoycotted: product.isBoycotted);
       if (context.mounted) {
         context.push(RouteNames.productDetails, extra: product);
       }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(scannerProvider.errorMessage ?? 'Unable to fetch product.'),
+        ),
+      );
     }
   }
 

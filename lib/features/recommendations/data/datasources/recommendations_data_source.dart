@@ -1,4 +1,7 @@
+import '../../../../core/services/dio/dio_client.dart';
+import '../../../../core/services/dio/endpoints.dart';
 import '../../../../core/services/firebase/firebase_service.dart';
+import '../../../product_scanner/data/models/product_model.dart';
 import 'package:cleanarchitecturetemplate/features/product_scanner/domain/entities/product.dart';
 import '../models/alternative_product_model.dart';
 
@@ -8,37 +11,185 @@ abstract class RecommendationsDataSource {
 
 class RecommendationsDataSourceImpl implements RecommendationsDataSource {
   final FirebaseService _firebaseService;
+  final DioClient _dioClient;
 
-  RecommendationsDataSourceImpl(this._firebaseService);
+  RecommendationsDataSourceImpl(this._firebaseService, [DioClient? dioClient])
+      : _dioClient = dioClient ?? DioClient();
 
   @override
   Future<List<AlternativeProductModel>> getAlternatives(Product product) async {
-    // Check Firebase Firestore collection 'product_alternatives' if available
+    // 1. Check Firebase Firestore collection 'product_alternatives' if initialized
     if (_firebaseService.isInitialized && _firebaseService.firestore != null) {
       try {
-        final query = await _firebaseService.firestore!
-            .collection('product_alternatives')
-            .where('category', arrayContainsAny: product.categories)
-            .limit(5)
-            .get();
+        if (product.categories.isNotEmpty) {
+          final query = await _firebaseService.firestore!
+              .collection('product_alternatives')
+              .where('category', arrayContainsAny: product.categories)
+              .limit(5)
+              .get();
 
-        if (query.docs.isNotEmpty) {
-          return query.docs
-              .map((d) => AlternativeProductModel.fromJson(d.data()))
-              .toList();
+          if (query.docs.isNotEmpty) {
+            return query.docs
+                .map((d) => AlternativeProductModel.fromJson(d.data()))
+                .toList();
+          }
         }
       } catch (_) {}
     }
 
-    // Curated recommendations dataset mapped by category and brand
+    // 2. Fetch live non-boycotted, higher-scoring alternatives in the same category from Open Food Facts API
+    try {
+      final liveAlternatives = await _fetchLiveAlternativesFromApi(product);
+      if (liveAlternatives.isNotEmpty) {
+        return liveAlternatives;
+      }
+    } catch (_) {
+      // Fall back to curated offline list only if network/API fails
+    }
+
+    // 3. Offline fallback
     return _getCuratedAlternatives(product);
+  }
+
+  Future<List<AlternativeProductModel>> _fetchLiveAlternativesFromApi(Product product) async {
+    final categoryTag = _resolveCategoryTag(product);
+
+    final response = await _dioClient.request(
+      method: 'GET',
+      url: Endpoints.searchProductsV2,
+      requiredAuth: false,
+      queryParams: {
+        'categories_tags_en': categoryTag,
+        'sort_by': 'ecoscore_score',
+        'page_size': 20,
+        'fields':
+            'code,product_name,product_name_en,generic_name,brands,brand_owner,'
+            'image_front_url,image_url,ecoscore_grade,nutriscore_grade,nova_group,'
+            'labels_tags,ingredients_analysis_tags,ingredients_text,categories_tags',
+      },
+    );
+
+    if (response.statusCode != 200 || response.data == null) {
+      return [];
+    }
+
+    final data = response.data is Map<String, dynamic>
+        ? response.data as Map<String, dynamic>
+        : Map<String, dynamic>.from(response.data as Map);
+
+    final rawProducts = data['products'];
+    if (rawProducts is! List) return [];
+
+    final candidates = rawProducts
+        .whereType<Map>()
+        .map((raw) => ProductModel.fromJson(Map<String, dynamic>.from(raw)))
+        .where((p) =>
+            p.barcode != product.barcode &&
+            !p.name.startsWith('Product (') &&
+            p.brand != 'Independent Producer' &&
+            !p.isBoycotted)
+        .toList();
+
+    // Sort highest ethics score first
+    candidates.sort((a, b) => b.ethicsScore.compareTo(a.ethicsScore));
+
+    final top = candidates.take(6).toList();
+    if (top.isEmpty) return [];
+
+    return top.map((alt) {
+      final tags = <String>['Boycott-Free'];
+      if (alt.labels.any((l) => l.toLowerCase().contains('organic') || l.toLowerCase().contains('bio'))) {
+        tags.add('Organic');
+      }
+      if (alt.labels.any((l) => l.toLowerCase().contains('fair'))) {
+        tags.add('Fairtrade');
+      }
+      if (alt.ingredientsAnalysisTags.any((t) => t == 'en:vegan') ||
+          alt.labels.any((l) => l.toLowerCase().contains('vegan'))) {
+        tags.add('Vegan');
+      }
+      if (alt.ingredientsAnalysisTags.any((t) => t == 'en:palm-oil-free')) {
+        tags.add('No Palm Oil');
+      }
+
+      final scoreDiff = alt.ethicsScore - product.ethicsScore;
+      final comparisonMetric = scoreDiff > 0.3
+          ? '+${scoreDiff.toStringAsFixed(1)} Ethics Score • Eco ${alt.ecoScore}'
+          : 'Eco-Score ${alt.ecoScore} • Boycott-Free';
+
+      final desc = alt.ingredientsText.isNotEmpty
+          ? 'Ingredients: ${alt.ingredientsText}'
+          : 'Verified boycott-free product in ${alt.categories.isNotEmpty ? alt.categories.first : categoryTag.replaceAll('-', ' ')}.';
+
+      final ecoReduction = alt.ecoScore == 'A'
+          ? -62.0
+          : alt.ecoScore == 'B'
+              ? -45.0
+              : -25.0;
+
+      return AlternativeProductModel(
+        id: alt.barcode,
+        name: alt.name,
+        brand: alt.brand,
+        imageUrl: alt.imageUrl,
+        ethicsScore: alt.ethicsScore,
+        description: desc,
+        tagBadges: tags,
+        comparisonMetric: comparisonMetric,
+        category: alt.categories.isNotEmpty ? alt.categories.first : categoryTag.replaceAll('-', ' '),
+        priceEstimate: '',
+        carbonFootprintReduction: ecoReduction,
+        certifications: alt.labels.isNotEmpty
+            ? alt.labels.take(3).join(', ')
+            : 'Boycott-Free Independent Producer',
+      );
+    }).toList();
+  }
+
+  String _resolveCategoryTag(Product product) {
+    // Prefer specific English category tag from Open Food Facts if available
+    final enTags = product.categoryTags
+        .where((t) => t.startsWith('en:'))
+        .map((t) => t.replaceFirst('en:', '').trim())
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (enTags.isNotEmpty) {
+      return enTags.last;
+    }
+
+    if (product.categories.isNotEmpty) {
+      return product.categories.last.toLowerCase().replaceAll(' ', '-');
+    }
+
+    final lower = '${product.name} ${product.brand}'.toLowerCase();
+    if (lower.contains('chocolate') || lower.contains('cocoa') || lower.contains('nesquik')) {
+      return 'cocoa-and-chocolate-powders';
+    }
+    if (lower.contains('cola') || lower.contains('soda') || lower.contains('fanta') || lower.contains('sprite')) {
+      return 'sodas';
+    }
+    if (lower.contains('oat') || lower.contains('milk')) {
+      return 'oat-milks';
+    }
+    if (lower.contains('tea')) {
+      return 'teas';
+    }
+    if (lower.contains('coffee')) {
+      return 'coffees';
+    }
+    if (lower.contains('chip') || lower.contains('crisp')) {
+      return 'chips-and-fries';
+    }
+    if (lower.contains('biscuit') || lower.contains('cookie')) {
+      return 'biscuits-and-cakes';
+    }
+    return 'plant-based-foods-and-beverages';
   }
 
   List<AlternativeProductModel> _getCuratedAlternatives(Product product) {
     final name = product.name.toLowerCase();
     final brand = product.brand.toLowerCase();
 
-    // Chocolate / Drink Mixes
     if (name.contains('chocolate') || name.contains('nesquik') || brand.contains('nestle') || brand.contains('cadbury')) {
       return const [
         AlternativeProductModel(
@@ -50,40 +201,12 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           ethicsScore: 9.8,
           description:
               'Single-origin Fairtrade cocoa powder. 100% slave-free certified supply chain supporting West African cooperative farmers.',
-          tagBadges: [
-            'Boycott-Free',
-            'Sustainable Sourcing',
-            'No Palm Oil',
-            'Vegan',
-            'Cruelty-Free',
-          ],
+          tagBadges: ['Boycott-Free', 'Sustainable Sourcing', 'No Palm Oil'],
           comparisonMetric: 'Lower Sugar Content (-40% vs. original)',
           category: 'Cocoa & Breakfast',
           priceEstimate: '€3.89',
           carbonFootprintReduction: -62.0,
           certifications: 'Fairtrade, B-Corp Certified',
-        ),
-        AlternativeProductModel(
-          id: 'alt_naturya_cacao',
-          name: 'Naturya Organic Fairtrade Raw Cacao',
-          brand: 'Naturya Superfoods',
-          imageUrl:
-              'https://images.openfoodfacts.org/images/products/506/010/733/1408/front_en.11.400.jpg',
-          ethicsScore: 9.5,
-          description:
-              'Cold-pressed raw Criollo cacao beans from organic Peruvian agroforestry plots without synthetic chemical additives.',
-          tagBadges: [
-            'Boycott-Free',
-            'Sustainable Sourcing',
-            'No Palm Oil',
-            'Vegan',
-            'Cruelty-Free',
-          ],
-          comparisonMetric: 'Zero Added Sugars (-95% vs. original)',
-          category: 'Organic Superfoods',
-          priceEstimate: '€4.20',
-          carbonFootprintReduction: -70.0,
-          certifications: 'Soil Association Organic, Vegan Society',
         ),
         AlternativeProductModel(
           id: 'alt_clipper_hot_choc',
@@ -94,13 +217,7 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
           ethicsScore: 9.2,
           description:
               'Velvety chocolate blend crafted with unrefined raw organic cane sugar and sustainably harvested beans.',
-          tagBadges: [
-            'Boycott-Free',
-            'Sustainable Sourcing',
-            'No Palm Oil',
-            'Vegan',
-            'Cruelty-Free',
-          ],
+          tagBadges: ['Boycott-Free', 'Fairtrade', 'No Palm Oil'],
           comparisonMetric: 'Higher Cocoa Purity (+60% vs. original)',
           category: 'Hot Beverages',
           priceEstimate: '€3.49',
@@ -110,7 +227,6 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
       ];
     }
 
-    // Sodas / Carbonated Colas
     if (name.contains('cola') || name.contains('soda') || brand.contains('coca-cola') || brand.contains('pepsi')) {
       return const [
         AlternativeProductModel(
@@ -121,14 +237,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
               'https://images.openfoodfacts.org/images/products/942/190/328/1018/front_en.10.400.jpg',
           ethicsScore: 9.6,
           description:
-              'Original recipe brewed with real cola nut hand-harvested by farmers in Boma, Sierra Leone. Proceeds fund local village schools.',
-          tagBadges: [
-            'Boycott-Free',
-            'Sustainable Sourcing',
-            'No Palm Oil',
-            'Vegan',
-            'Cruelty-Free',
-          ],
+              'Original recipe brewed with real cola nut hand-harvested by farmers in Boma, Sierra Leone.',
+          tagBadges: ['Boycott-Free', 'Fairtrade', 'Vegan'],
           comparisonMetric: 'Zero Synthetic Phosphoric Acid (-100%)',
           category: 'Artisan Beverages',
           priceEstimate: '€1.99',
@@ -143,14 +253,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
               'https://images.openfoodfacts.org/images/products/501/183/510/2436/front_en.15.400.jpg',
           ethicsScore: 9.3,
           description:
-              'Sparkling refreshment sweetened exclusively with organic agave and apple juice. Free from artificial colorants.',
-          tagBadges: [
-            'Boycott-Free',
-            'Sustainable Sourcing',
-            'No Palm Oil',
-            'Vegan',
-            'Cruelty-Free',
-          ],
+              'Sparkling refreshment sweetened exclusively with organic agave and apple juice.',
+          tagBadges: ['Boycott-Free', 'Organic', 'Vegan'],
           comparisonMetric: 'Lower Sugar Content (-40% vs. original)',
           category: 'Natural Sodas',
           priceEstimate: '€1.79',
@@ -160,7 +264,6 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
       ];
     }
 
-    // Plant Milks & Beverages (e.g. Oatly, Alpro, etc.)
     return const [
       AlternativeProductModel(
         id: 'alt_minor_figures',
@@ -170,14 +273,8 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
             'https://images.openfoodfacts.org/images/products/506/058/289/0014/front_en.23.400.jpg',
         ethicsScore: 9.7,
         description:
-            'Crafted specifically for coffee by baristas. Sourced from 100% certified British and Nordic organic oats in climate-neutral operations.',
-        tagBadges: [
-          '🟢 Boycott-Free',
-          '🟢 Sustainable Sourcing',
-          'No Palm Oil',
-          'Vegan',
-          'Cruelty-Free',
-        ],
+            'Crafted specifically for coffee by baristas using 100% certified organic oats in climate-neutral operations.',
+        tagBadges: ['Boycott-Free', 'Carbon Neutral', 'Vegan'],
         comparisonMetric: 'Lower Sugar Content (-40% vs. original)',
         category: 'Plant Milks',
         priceEstimate: '€2.39',
@@ -192,41 +289,13 @@ class RecommendationsDataSourceImpl implements RecommendationsDataSource {
             'https://images.openfoodfacts.org/images/products/506/012/028/0118/front_en.30.400.jpg',
         ethicsScore: 9.4,
         description:
-            'Pure ingredients only: spring water, organic gluten-free oats, and cold-pressed sunflower oil. Absolutely no added thickeners.',
-        tagBadges: [
-          '🟢 Boycott-Free',
-          '🟢 Sustainable Sourcing',
-          'No Palm Oil',
-          'Vegan',
-          'Cruelty-Free',
-        ],
+            'Pure ingredients only: spring water, organic gluten-free oats, and cold-pressed sunflower oil.',
+        tagBadges: ['Boycott-Free', 'Organic', 'No Palm Oil'],
         comparisonMetric: 'Zero Added Phosphates (-100% additives)',
         category: 'Organic Dairy Alternatives',
         priceEstimate: '€2.69',
         carbonFootprintReduction: -60.0,
         certifications: 'Soil Association Organic, B-Corp',
-      ),
-      AlternativeProductModel(
-        id: 'alt_plenish_oat',
-        name: 'Plenish 100% Organic Enriched Oat M*lk',
-        brand: 'Plenish Drinks',
-        imageUrl:
-            'https://images.openfoodfacts.org/images/products/506/020/553/0842/front_en.19.400.jpg',
-        ethicsScore: 9.2,
-        description:
-            'Just 3 simple organic ingredients. Sourced directly from sustainably maintained European organic farms.',
-        tagBadges: [
-          '🟢 Boycott-Free',
-          '🟢 Sustainable Sourcing',
-          'No Palm Oil',
-          'Vegan',
-          'Cruelty-Free',
-        ],
-        comparisonMetric: 'Cleanest Ingredient List (Only 3 ingredients)',
-        category: 'Plant Milks',
-        priceEstimate: '€2.29',
-        carbonFootprintReduction: -64.0,
-        certifications: 'EU Organic, Certified Carbon Neutral',
       ),
     ];
   }
