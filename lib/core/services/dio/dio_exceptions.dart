@@ -3,9 +3,11 @@ import 'package:dio/dio.dart';
 
 class DioExceptions implements Exception {
   final String errorMessage;
+  final int? statusCode;
 
   DioExceptions.fromDioError(DioException dioError)
-    : errorMessage = _mapError(dioError);
+      : statusCode = dioError.response?.statusCode,
+        errorMessage = _mapError(dioError);
 
   static String _mapError(DioException dioError) {
     switch (dioError.type) {
@@ -14,10 +16,20 @@ class DioExceptions implements Exception {
       case DioExceptionType.connectionTimeout:
         return 'Connection timed out.';
       case DioExceptionType.receiveTimeout:
-        return 'Request send timeout.';
+        return 'Request receive timeout.';
       case DioExceptionType.badResponse:
-        return dioError.response?.data?['detail']?.toString() ??
-            'Server error.';
+        final code = dioError.response?.statusCode;
+        if (code == 404) {
+          return 'Product not found in database.';
+        }
+        if (code == 429) {
+          return 'Too many requests. Please wait a moment.';
+        }
+        final data = dioError.response?.data;
+        if (data is Map && data['detail'] != null) {
+          return data['detail'].toString();
+        }
+        return 'Server error ($code).';
       case DioExceptionType.unknown:
         if (dioError.error is SocketException) {
           return 'No Internet Connection.';

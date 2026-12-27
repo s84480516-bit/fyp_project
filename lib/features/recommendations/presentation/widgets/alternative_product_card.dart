@@ -100,7 +100,9 @@ class AlternativeProductCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: AppColors.safeLight,
+                  color: isDark
+                      ? AppColors.safe.withValues(alpha: 0.22)
+                      : AppColors.safeLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -108,7 +110,7 @@ class AlternativeProductCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.safe,
+                    color: isDark ? const Color(0xFF81C784) : AppColors.safe,
                   ),
                 ),
               ),

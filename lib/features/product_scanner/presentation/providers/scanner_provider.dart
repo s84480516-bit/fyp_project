@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../../data/datasources/product_remote_data_source.dart';
+import '../../data/models/product_model.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/usecases/get_product_by_barcode_usecase.dart';
 import '../../domain/usecases/get_recent_scans_usecase.dart';
@@ -12,19 +14,23 @@ class ScannerProvider extends ChangeNotifier {
   final GetProductByBarcodeUseCase _getProductByBarcodeUseCase;
   final SearchProductsUseCase _searchProductsUseCase;
   final GetRecentScansUseCase _getRecentScansUseCase;
+  final SaveScanUseCase? _saveScanUseCase;
 
   ScannerProvider({
     required GetProductByBarcodeUseCase getProductByBarcodeUseCase,
     required SearchProductsUseCase searchProductsUseCase,
     required GetRecentScansUseCase getRecentScansUseCase,
+    SaveScanUseCase? saveScanUseCase,
   })  : _getProductByBarcodeUseCase = getProductByBarcodeUseCase,
         _searchProductsUseCase = searchProductsUseCase,
-        _getRecentScansUseCase = getRecentScansUseCase;
+        _getRecentScansUseCase = getRecentScansUseCase,
+        _saveScanUseCase = saveScanUseCase;
 
   MobileScannerController? _scannerController;
   MobileScannerController get scannerController {
     _scannerController ??= MobileScannerController(
-      detectionSpeed: DetectionSpeed.noDuplicates,
+      detectionSpeed: DetectionSpeed.normal,
+      detectionTimeoutMs: 1200,
       facing: CameraFacing.back,
       torchEnabled: false,
     );
@@ -39,6 +45,9 @@ class ScannerProvider extends ChangeNotifier {
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
+
+  String? _notFoundBarcode;
+  String? get notFoundBarcode => _notFoundBarcode;
 
   Product? _scannedProduct;
   Product? get scannedProduct => _scannedProduct;
@@ -92,6 +101,7 @@ class ScannerProvider extends ChangeNotifier {
 
     _status = ScannerStatus.loading;
     _errorMessage = null;
+    _notFoundBarcode = null;
     notifyListeners();
 
     try {
@@ -101,12 +111,47 @@ class ScannerProvider extends ChangeNotifier {
       await loadRecentScans();
       notifyListeners();
       return product;
+    } on ProductNotFoundException catch (e) {
+      _notFoundBarcode = e.barcode;
+      _errorMessage = e.message;
+      _status = ScannerStatus.error;
+      notifyListeners();
+      return null;
     } catch (e) {
+      _notFoundBarcode = cleanBarcode;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       _status = ScannerStatus.error;
       notifyListeners();
       return null;
     }
+  }
+
+  Future<Product> saveCustomLocalProduct({
+    required String barcode,
+    required String name,
+    required String brand,
+    String category = 'Local Consumer Product',
+    String ingredientsText = '',
+  }) async {
+    final product = ProductModel.fromJson({
+      'code': barcode,
+      'product_name': name.trim(),
+      'brands': brand.trim(),
+      'categories': category.trim(),
+      'ingredients_text': ingredientsText.trim(),
+      'origins': barcode.startsWith('896') ? 'Pakistan' : 'Local Market',
+    });
+
+    if (_saveScanUseCase != null) {
+      await _saveScanUseCase(product);
+    }
+    _scannedProduct = product;
+    _notFoundBarcode = null;
+    _errorMessage = null;
+    _status = ScannerStatus.success;
+    await loadRecentScans();
+    notifyListeners();
+    return product;
   }
 
   Future<void> searchProducts(String query) async {

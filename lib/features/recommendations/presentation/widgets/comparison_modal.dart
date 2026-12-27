@@ -108,7 +108,9 @@ class ComparisonModal extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.all(12.r),
                     decoration: BoxDecoration(
-                      color: AppColors.safeLight,
+                      color: isDark
+                          ? AppColors.safe.withValues(alpha: 0.16)
+                          : AppColors.safeLight,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.safe.withValues(alpha: 0.3)),
                     ),

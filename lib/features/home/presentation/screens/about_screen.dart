@@ -5,30 +5,10 @@ import '../../../../core/extensions/responsive_extension.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/buttons/app_back_button.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../product_scanner/presentation/providers/scanner_provider.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
-
-  Future<void> _openSampleProduct(BuildContext context, String barcode) async {
-    final scannerProvider = context.read<ScannerProvider>();
-    final authProvider = context.read<AuthProvider>();
-    final product = await scannerProvider.onBarcodeDetected(barcode);
-    if (!context.mounted) return;
-    if (product != null) {
-      await authProvider.recordScan(isBoycotted: product.isBoycotted);
-      if (context.mounted) {
-        context.push(RouteNames.productDetails, extra: product);
-      }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(scannerProvider.errorMessage ?? 'Unable to fetch product.'),
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +90,7 @@ class AboutScreen extends StatelessWidget {
                       ),
                       14.ht,
                       Text(
-                        'ScanEth AI empowers everyday shoppers to verify product ethics, inspect ingredients, check Palestine boycott registries with verified proof, and discover cleaner alternatives in seconds.',
+                        'ScanEth AI empowers everyday shoppers to verify product ethics, inspect ingredients, check Palestine boycott registries with verified proof, and discover English-labeled ethical alternatives available in Pakistan.',
                         style: TextStyle(
                           fontSize: 13.sp,
                           height: 1.5,
@@ -140,7 +120,7 @@ class AboutScreen extends StatelessWidget {
                   accentColor: AppColors.primary,
                   title: 'Real-Time Barcode Scanner',
                   description:
-                      'Supports EAN-13, UPC-A, and manual search across millions of Open Food Facts products with instant safety grading.',
+                      'Scans both global brands and local Pakistani products using Open Food Facts, Open Beauty Facts, Open Products Facts, UPCitemdb, and custom local entries.',
                   actionLabel: 'Open Scanner',
                   onTap: () {
                     scannerProvider.setNavIndex(0);
@@ -155,9 +135,12 @@ class AboutScreen extends StatelessWidget {
                   accentColor: AppColors.boycott,
                   title: 'Palestine Boycott Verification',
                   description:
-                      'Audits parent companies against UN settlement databases and BDS registries, showing clear ownership reasons and proof citations.',
-                  actionLabel: 'Sample Report',
-                  onTap: () => context.push(RouteNames.boycottAnalysis),
+                      'Audits parent companies against UN settlement databases and live BDS/TechForPalestine registries with exact ownership reasons and proof links.',
+                  actionLabel: 'Scan a Brand',
+                  onTap: () {
+                    scannerProvider.setNavIndex(0);
+                    context.push(RouteNames.scanner);
+                  },
                 ),
 
                 _buildModuleCard(
@@ -167,9 +150,12 @@ class AboutScreen extends StatelessWidget {
                   accentColor: AppColors.accentMedium,
                   title: 'Ingredient & Health Safety',
                   description:
-                      'Breaks down every ingredient into Safe, Attention, or Harmful with NOVA processing group, Eco-Score, and palm oil checks.',
-                  actionLabel: 'Sample Breakdown',
-                  onTap: () => context.push(RouteNames.productDetails),
+                      'Breaks down ingredients into Safe, Attention, or Harmful with NOVA processing group, Eco-Score, and palm oil checks.',
+                  actionLabel: 'Search Products',
+                  onTap: () {
+                    scannerProvider.setNavIndex(1);
+                    context.push(RouteNames.scanner);
+                  },
                 ),
 
                 _buildModuleCard(
@@ -177,74 +163,11 @@ class AboutScreen extends StatelessWidget {
                   isDark: isDark,
                   icon: Icons.compare_arrows_rounded,
                   accentColor: AppColors.gold,
-                  title: 'Side-by-Side Ethical Swaps',
+                  title: 'Pakistan Ethical Alternatives',
                   description:
-                      'Compare conventional products directly with boycott-free, Fairtrade, and lower-carbon alternatives.',
+                      'Compare conventional products directly with boycott-free, English-labeled alternatives available across Pakistan.',
                   actionLabel: 'View Comparisons',
                   onTap: () => context.push(RouteNames.alternatives),
-                ),
-
-                20.ht,
-
-                Text(
-                  'Try a Sample Product',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? AppColors.darkText : AppColors.lightText,
-                  ),
-                ),
-                4.ht,
-                Text(
-                  'Tap any item below to preview a live product report.',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
-                  ),
-                ),
-                12.ht,
-
-                Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: [
-                    _buildSampleChip(
-                      context: context,
-                      isDark: isDark,
-                      icon: Icons.local_cafe_outlined,
-                      label: 'Oatly Barista',
-                      status: 'Safe',
-                      color: AppColors.safe,
-                      onTap: () => _openSampleProduct(context, '7394376616030'),
-                    ),
-                    _buildSampleChip(
-                      context: context,
-                      isDark: isDark,
-                      icon: Icons.cookie_outlined,
-                      label: 'Nesquik',
-                      status: 'Boycott',
-                      color: AppColors.boycott,
-                      onTap: () => _openSampleProduct(context, '7613035345678'),
-                    ),
-                    _buildSampleChip(
-                      context: context,
-                      isDark: isDark,
-                      icon: Icons.local_drink_outlined,
-                      label: 'Coca-Cola',
-                      status: 'Boycott',
-                      color: AppColors.boycott,
-                      onTap: () => _openSampleProduct(context, '5449000000996'),
-                    ),
-                    _buildSampleChip(
-                      context: context,
-                      isDark: isDark,
-                      icon: Icons.emoji_food_beverage_outlined,
-                      label: 'Clipper Tea',
-                      status: 'Fairtrade',
-                      color: AppColors.gold,
-                      onTap: () => _openSampleProduct(context, '5010029000100'),
-                    ),
-                  ],
                 ),
 
                 24.ht,
@@ -328,60 +251,6 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSampleChip({
-    required BuildContext context,
-    required bool isDark,
-    required IconData icon,
-    required String label,
-    required String status,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16.sp, color: color),
-            6.wt,
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkText : AppColors.lightText,
-              ),
-            ),
-            6.wt,
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                status,
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

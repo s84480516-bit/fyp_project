@@ -197,7 +197,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             child: Container(
                               padding: EdgeInsets.all(14.r),
                               decoration: BoxDecoration(
-                                color: AppColors.boycottLight,
+                                color: isDark
+                                    ? const Color(0xFF2D1618)
+                                    : AppColors.boycottLight,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: AppColors.boycott.withValues(alpha: 0.6),
@@ -233,7 +235,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                                 style: TextStyle(
                                                   fontSize: 13.sp,
                                                   fontWeight: FontWeight.w900,
-                                                  color: AppColors.boycott,
+                                                  color: isDark
+                                                      ? const Color(0xFFFF8A80)
+                                                      : AppColors.boycott,
                                                   letterSpacing: 0.4,
                                                 ),
                                               ),
@@ -437,8 +441,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             decoration: BoxDecoration(
               color: attentionCount > 0 || harmfulCount > 0
-                  ? AppColors.warningLight
-                  : AppColors.safeLight,
+                  ? (isDark
+                      ? AppColors.warning.withValues(alpha: 0.14)
+                      : AppColors.warningLight)
+                  : (isDark
+                      ? AppColors.safe.withValues(alpha: 0.14)
+                      : AppColors.safeLight),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: attentionCount > 0 || harmfulCount > 0
@@ -455,18 +463,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   Icons.check_circle_rounded,
                   '$safeCount Safe',
                   AppColors.safe,
+                  isDark,
                 ),
                 if (attentionCount > 0)
                   _buildCountBadge(
                     Icons.warning_amber_rounded,
                     '$attentionCount Attention',
                     AppColors.warning,
+                    isDark,
                   ),
                 if (harmfulCount > 0)
                   _buildCountBadge(
                     Icons.cancel_rounded,
                     '$harmfulCount Harmful',
                     AppColors.boycott,
+                    isDark,
                   ),
               ],
             ),
@@ -503,24 +514,32 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  Widget _buildCountBadge(IconData icon, String text, Color color) {
+  Widget _buildCountBadge(IconData icon, String text, Color color, bool isDark) {
+    final displayColor = isDark
+        ? (color == AppColors.boycott
+            ? const Color(0xFFFF8A80)
+            : color == AppColors.warning
+                ? const Color(0xFFFCD34D)
+                : const Color(0xFF81C784))
+        : color;
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.sp, color: color),
+          Icon(icon, size: 13.sp, color: displayColor),
           4.wt,
           Text(
             text,
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: displayColor,
             ),
           ),
         ],

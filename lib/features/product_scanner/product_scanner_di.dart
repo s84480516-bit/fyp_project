@@ -38,6 +38,7 @@ class ProductScannerDi {
         getProductByBarcodeUseCase: di(),
         searchProductsUseCase: di(),
         getRecentScansUseCase: di(),
+        saveScanUseCase: di(),
       ),
     );
   }

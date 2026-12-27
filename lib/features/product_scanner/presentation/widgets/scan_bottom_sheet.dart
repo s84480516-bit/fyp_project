@@ -5,15 +5,15 @@ import '../../../../core/extensions/responsive_extension.dart';
 class ScanBottomSheet extends StatelessWidget {
   final bool isTorchOn;
   final VoidCallback onToggleTorch;
-  final VoidCallback onCancel;
-  final Function(String barcode)? onQuickScan;
+  final VoidCallback onReset;
+  final VoidCallback? onManualEntry;
 
   const ScanBottomSheet({
     super.key,
     required this.isTorchOn,
     required this.onToggleTorch,
-    required this.onCancel,
-    this.onQuickScan,
+    required this.onReset,
+    this.onManualEntry,
   });
 
   @override
@@ -60,7 +60,7 @@ class ScanBottomSheet extends StatelessWidget {
               8.wt,
               Flexible(
                 child: Text(
-                  'Align barcode within the frame to scan',
+                  'Align any barcode within the frame',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.sp,
@@ -117,11 +117,44 @@ class ScanBottomSheet extends StatelessWidget {
                 ),
               ),
 
-              12.wt,
+              10.wt,
+
+              if (onManualEntry != null) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onManualEntry,
+                    icon: Icon(
+                      Icons.edit_note_rounded,
+                      size: 19.sp,
+                      color: isDark ? Colors.white : AppColors.accent,
+                    ),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Enter Code',
+                        style: TextStyle(
+                          color: isDark ? Colors.white : AppColors.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
+                      side: BorderSide(
+                        color: isDark ? AppColors.darkBorder : AppColors.border,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+                10.wt,
+              ],
 
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: onCancel,
+                  onPressed: onReset,
                   icon: Icon(Icons.refresh_rounded, size: 19.sp),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -145,100 +178,7 @@ class ScanBottomSheet extends StatelessWidget {
               ),
             ],
           ),
-
-          12.ht,
-
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Text(
-                  'Quick Demo:',
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                8.wt,
-                _DemoChip(
-                  icon: Icons.local_cafe_outlined,
-                  label: 'Oatly Barista',
-                  onTap: () => onQuickScan?.call('7394376616030'),
-                ),
-                6.wt,
-                _DemoChip(
-                  icon: Icons.cookie_outlined,
-                  label: 'Nesquik (Boycott)',
-                  onTap: () => onQuickScan?.call('7613035345678'),
-                  isAlert: true,
-                ),
-                6.wt,
-                _DemoChip(
-                  icon: Icons.local_drink_outlined,
-                  label: 'Coca-Cola',
-                  onTap: () => onQuickScan?.call('5449000000996'),
-                  isAlert: true,
-                ),
-                6.wt,
-                _DemoChip(
-                  icon: Icons.emoji_food_beverage_outlined,
-                  label: 'Clipper Tea',
-                  onTap: () => onQuickScan?.call('5010029000100'),
-                ),
-              ],
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _DemoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool isAlert;
-
-  const _DemoChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.isAlert = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isAlert ? AppColors.boycott : AppColors.primary;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: color.withValues(alpha: 0.3),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13.sp, color: color),
-            5.wt,
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

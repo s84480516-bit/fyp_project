@@ -20,16 +20,16 @@ class IngredientExpandableTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final badgeColor = ingredient.isHarmful
-        ? AppColors.boycott
+        ? (isDark ? const Color(0xFFFF8A80) : AppColors.boycott)
         : ingredient.requiresAttention
-            ? AppColors.warning
-            : AppColors.safe;
+            ? (isDark ? const Color(0xFFFCD34D) : AppColors.warning)
+            : (isDark ? const Color(0xFF81C784) : AppColors.safe);
 
     final badgeBgColor = ingredient.isHarmful
-        ? AppColors.boycottLight
+        ? AppColors.boycott.withValues(alpha: isDark ? 0.22 : 0.12)
         : ingredient.requiresAttention
-            ? AppColors.warningLight
-            : AppColors.safeLight;
+            ? AppColors.warning.withValues(alpha: isDark ? 0.22 : 0.14)
+            : AppColors.safe.withValues(alpha: isDark ? 0.22 : 0.12);
 
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),

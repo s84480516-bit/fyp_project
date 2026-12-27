@@ -76,6 +76,12 @@ class AppThemeData {
       type: BottomNavigationBarType.fixed,
       elevation: 8,
     ),
+
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: AppColors.lightText,
+      contentTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+      behavior: SnackBarBehavior.floating,
+    ),
   );
 
   static ThemeData darkTheme = ThemeData(
@@ -143,6 +149,12 @@ class AppThemeData {
       unselectedItemColor: AppColors.darkSubText,
       type: BottomNavigationBarType.fixed,
       elevation: 8,
+    ),
+
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: Color(0xFF263238),
+      contentTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+      behavior: SnackBarBehavior.floating,
     ),
   );
 }

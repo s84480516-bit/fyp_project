@@ -38,7 +38,12 @@ class ProductModel extends Product {
         .toLowerCase()
         .replaceAll('é', 'e')
         .replaceAll('è', 'e')
-        .replaceAll('ë', 'e');
+        .replaceAll('ë', 'e')
+        .replaceAll(RegExp(r"['’`\-_.]"), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    if (lower.isEmpty) return false;
 
     const keywords = [
       'nestle',
@@ -50,7 +55,6 @@ class ProductModel extends Product {
       'gerber',
       'cerelac',
       'milo',
-      'coca-cola',
       'coca cola',
       'coke',
       'fanta',
@@ -60,7 +64,8 @@ class ProductModel extends Product {
       'powerade',
       'costa coffee',
       'pepsi',
-      'frito-lay',
+      'pepsico',
+      'frito lay',
       'lays',
       'doritos',
       'cheetos',
@@ -73,6 +78,7 @@ class ProductModel extends Product {
       'tropicana',
       '7up',
       'mcdonald',
+      'mcdonalds',
       'starbucks',
       'puma',
       'carrefour',
@@ -99,10 +105,13 @@ class ProductModel extends Product {
       'kraft',
       'heinz',
       'kellogg',
+      'kelloggs',
       'mars',
     ];
 
-    return keywords.any((k) => lower.contains(k));
+    return keywords.any(
+      (k) => RegExp('\\b${RegExp.escape(k)}\\b').hasMatch(lower),
+    );
   }
 
   static double _computeEthicsScore({

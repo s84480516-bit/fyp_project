@@ -1,7 +1,20 @@
-import 'package:dio/dio.dart';
 import '../../../../core/services/dio/dio_client.dart';
+import '../../../../core/services/dio/dio_exceptions.dart';
 import '../../../../core/services/dio/endpoints.dart';
 import '../models/product_model.dart';
+
+class ProductNotFoundException implements Exception {
+  final String barcode;
+  final String message;
+
+  ProductNotFoundException(
+    this.barcode, {
+    this.message = 'Product not found in online registries.',
+  });
+
+  @override
+  String toString() => message;
+}
 
 abstract class ProductRemoteDataSource {
   Future<ProductModel> getProductByBarcode(String barcode);
@@ -15,19 +28,69 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
 
   static const String _productFields =
       'code,_id,product_name,product_name_en,generic_name,generic_name_en,'
-      'brands,brand_owner,image_url,image_front_url,image_front_small_url,'
-      'quantity,categories,categories_tags,ingredients_text,ingredients_text_en,'
-      'ingredients,ingredients_analysis_tags,additives_tags,ecoscore_grade,'
-      'nova_group,nutriscore_grade,origins,origins_tags,countries,packaging,labels_tags';
+      'abbreviated_product_name,brands,brand_owner,image_url,image_front_url,'
+      'image_front_small_url,quantity,categories,categories_tags,ingredients_text,'
+      'ingredients_text_en,ingredients,ingredients_analysis_tags,additives_tags,'
+      'ecoscore_grade,nova_group,nutriscore_grade,origins,origins_tags,countries,'
+      'countries_tags,packaging,labels_tags';
 
   @override
   Future<ProductModel> getProductByBarcode(String barcode) async {
+    bool hadNetworkFailure = false;
+
+    // 1. Open Food Facts (global food & beverages)
+    final offResult = await _tryOpenFactsLookup(
+      Endpoints.productByBarcode(barcode),
+      onNetworkError: () => hadNetworkFailure = true,
+    );
+    if (offResult != null) return offResult;
+
+    // 2. Open Beauty Facts (soaps, shampoos, creams, personal care)
+    final obfResult = await _tryOpenFactsLookup(
+      Endpoints.beautyProductByBarcode(barcode),
+      onNetworkError: () => hadNetworkFailure = true,
+    );
+    if (obfResult != null) return obfResult;
+
+    // 3. Open Products Facts (household, detergents, local packaged goods)
+    final opfResult = await _tryOpenFactsLookup(
+      Endpoints.generalProductByBarcode(barcode),
+      onNetworkError: () => hadNetworkFailure = true,
+    );
+    if (opfResult != null) return opfResult;
+
+    // 4. UPCitemdb (broad retail EAN/UPC database including local & regional SKUs)
+    final upcResult = await _tryUpcItemDbLookup(barcode);
+    if (upcResult != null) return upcResult;
+
+    // 5. Known Pakistani / regional local product registry fallback
+    final localMatch = _findLocalPakistaniProduct(barcode);
+    if (localMatch != null) return localMatch;
+
+    if (hadNetworkFailure) {
+      throw ProductNotFoundException(
+        barcode,
+        message: 'Could not reach product servers. Check connection or add product details manually.',
+      );
+    }
+
+    throw ProductNotFoundException(
+      barcode,
+      message: 'Barcode $barcode is not in global databases yet.',
+    );
+  }
+
+  Future<ProductModel?> _tryOpenFactsLookup(
+    String url, {
+    required void Function() onNetworkError,
+  }) async {
     try {
       final response = await _dioClient.request(
         method: 'GET',
-        url: Endpoints.productByBarcode(barcode),
+        url: url,
         requiredAuth: false,
         queryParams: {'fields': _productFields},
+        receiveTimeout: const Duration(seconds: 7),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -38,22 +101,57 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         if (data['status'] == 1 && data['product'] != null) {
           return ProductModel.fromJson(data);
         }
-
-        // API responded cleanly, product not found in Open Food Facts
-        final demoMatch = _findDemoProduct(barcode);
-        if (demoMatch != null) return demoMatch;
-
-        throw Exception('No product found in Open Food Facts for barcode $barcode.');
       }
-    } on DioException catch (e) {
-      final demoMatch = _findDemoProduct(barcode);
-      if (demoMatch != null) return demoMatch;
-      throw Exception(e.message ?? 'Could not reach Open Food Facts API.');
+    } on DioExceptions catch (e) {
+      if (e.statusCode != 404) {
+        onNetworkError();
+      }
+    } catch (_) {
+      onNetworkError();
     }
+    return null;
+  }
 
-    final demoMatch = _findDemoProduct(barcode);
-    if (demoMatch != null) return demoMatch;
-    throw Exception('Product lookup failed for barcode $barcode.');
+  Future<ProductModel?> _tryUpcItemDbLookup(String barcode) async {
+    try {
+      final response = await _dioClient.request(
+        method: 'GET',
+        url: Endpoints.upcItemDbLookup,
+        requiredAuth: false,
+        queryParams: {'upc': barcode},
+        receiveTimeout: const Duration(seconds: 6),
+      );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data is Map<String, dynamic>
+            ? response.data as Map<String, dynamic>
+            : Map<String, dynamic>.from(response.data as Map);
+
+        final items = data['items'];
+        if (items is List && items.isNotEmpty && items.first is Map) {
+          final item = Map<String, dynamic>.from(items.first as Map);
+          final title = item['title']?.toString().trim() ?? '';
+          if (title.isEmpty) return null;
+
+          final brand = item['brand']?.toString().trim() ?? 'Retail Brand';
+          final category = item['category']?.toString().trim() ?? 'Consumer Product';
+          final description = item['description']?.toString().trim() ?? '';
+          final images = item['images'] is List ? item['images'] as List : const [];
+          final imageUrl = images.isNotEmpty ? images.first.toString() : '';
+
+          return ProductModel.fromJson({
+            'code': barcode,
+            'product_name': title,
+            'brands': brand,
+            'categories': category,
+            'image_url': imageUrl,
+            'ingredients_text': description,
+            'origins': barcode.startsWith('896') ? 'Pakistan' : 'Retail Registry',
+          });
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   @override
@@ -61,7 +159,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
 
-    // Primary: Open Food Facts CGI search endpoint (supports full-text search_terms)
+    // Primary: Open Food Facts CGI search (English UI preference)
     try {
       final response = await _dioClient.request(
         method: 'GET',
@@ -72,6 +170,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
           'search_simple': 1,
           'action': 'process',
           'json': 1,
+          'lc': 'en',
           'page_size': 20,
           'fields': _productFields,
         },
@@ -83,15 +182,16 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
             : Map<String, dynamic>.from(response.data as Map);
 
         if (data['products'] is List) {
-          return (data['products'] as List)
+          final list = (data['products'] as List)
               .whereType<Map>()
               .map((p) => ProductModel.fromJson(Map<String, dynamic>.from(p)))
               .where((p) => p.name.isNotEmpty && !p.name.startsWith('Product ('))
               .toList();
+          if (list.isNotEmpty) return list;
         }
       }
     } catch (_) {
-      // Try Open Food Facts v2 search as secondary endpoint
+      // Secondary: Open Food Facts v2 search
       try {
         final v2Response = await _dioClient.request(
           method: 'GET',
@@ -99,6 +199,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
           requiredAuth: false,
           queryParams: {
             'categories_tags_en': trimmed.toLowerCase().replaceAll(' ', '-'),
+            'lc': 'en',
             'page_size': 20,
             'fields': _productFields,
           },
@@ -116,141 +217,124 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
                 .toList();
           }
         }
-      } catch (_) {
-        // Offline fallback only when both network requests fail
-        return _demoProductsList()
-            .where((p) =>
-                p.name.toLowerCase().contains(trimmed.toLowerCase()) ||
-                p.brand.toLowerCase().contains(trimmed.toLowerCase()))
-            .toList();
-      }
+      } catch (_) {}
     }
 
-    return [];
+    // Check Pakistani local catalog fallback when query matches local brands
+    return _localPakistaniCatalog()
+        .where((p) =>
+            p.name.toLowerCase().contains(trimmed.toLowerCase()) ||
+            p.brand.toLowerCase().contains(trimmed.toLowerCase()))
+        .toList();
   }
 
-  ProductModel? _findDemoProduct(String barcode) {
-    for (final p in _demoProductsList()) {
+  ProductModel? _findLocalPakistaniProduct(String barcode) {
+    for (final p in _localPakistaniCatalog()) {
       if (p.barcode == barcode) return p;
     }
     return null;
   }
 
-  List<ProductModel> _demoProductsList() {
+  List<ProductModel> _localPakistaniCatalog() {
     return const [
       ProductModel(
-        id: '7394376616030',
-        barcode: '7394376616030',
-        name: 'Oatly Barista Edition Oat Milk',
-        brand: 'Oatly',
-        imageUrl:
-            'https://images.openfoodfacts.org/images/products/739/437/661/6030/front_en.169.400.jpg',
+        id: '8961003025014',
+        barcode: '8961003025014',
+        name: 'Olper\'s Full Cream Milk',
+        brand: 'Olper\'s (FrieslandCampina Engro Pakistan)',
+        imageUrl: '',
         quantity: '1 L',
-        categories: ['Beverages', 'Plant-based foods', 'Oat milks'],
-        categoryTags: ['en:plant-based-foods', 'en:oat-milks'],
-        ingredientsText:
-            'Water, Oats 10%, Rapeseed oil, Dipotassium phosphate, Calcium carbonate, Sea salt, Potassium iodide',
-        rawIngredients: [
-          'Water',
-          'Oats',
-          'Rapeseed oil',
-          'Dipotassium phosphate',
-          'Calcium carbonate',
-          'Sea salt',
-        ],
-        ingredientsAnalysisTags: ['en:vegan', 'en:palm-oil-free'],
+        categories: ['Dairy', 'Milk', 'Beverages'],
+        categoryTags: ['en:milks', 'en:dairy'],
+        ingredientsText: 'Standardized Full Cream Cow Milk',
+        rawIngredients: ['Full Cream Milk'],
         ecoScore: 'B',
-        novaGroup: 3,
-        nutriScore: 'B',
-        ethicsScore: 7.8,
-        origins: 'Sweden / EU Agriculture',
-        packaging: 'Tetra Pak (FSC Certified)',
-        labels: ['Vegan', 'FSC Recyclable', 'Non-GMO'],
+        novaGroup: 1,
+        nutriScore: 'A',
+        ethicsScore: 8.6,
+        origins: 'Pakistan',
+        packaging: 'Tetra Pak',
+        labels: ['Halal', 'Made in Pakistan'],
         isBoycotted: false,
       ),
       ProductModel(
-        id: '7613035345678',
-        barcode: '7613035345678',
-        name: 'Nesquik Chocolate Drink Mix',
-        brand: 'Nestlé',
-        brandOwner: 'Nestlé S.A.',
-        imageUrl:
-            'https://images.openfoodfacts.org/images/products/761/303/534/5678/front_en.4.400.jpg',
-        quantity: '400 g',
-        categories: ['Breakfasts', 'Cocoa and chocolate powders'],
-        categoryTags: ['en:cocoa-and-chocolate-powders', 'en:chocolate-powders'],
-        ingredientsText:
-            'Sugar, Cocoa powder, Soy lecithin, Salt, Artificial flavour (Vanillin), Cinnamon, Palm oil derivatives',
-        rawIngredients: [
-          'Sugar',
-          'Cocoa powder',
-          'Soy lecithin',
-          'Salt',
-          'Artificial flavour',
-          'Palm oil derivatives',
-        ],
-        ingredientsAnalysisTags: ['en:palm-oil'],
-        ecoScore: 'D',
-        novaGroup: 4,
-        nutriScore: 'D',
-        ethicsScore: 2.3,
-        origins: 'Uncertified Cocoa & Sugar',
-        packaging: 'Plastic Container #5',
-        labels: ['Contains Soy'],
-        isBoycotted: true,
-      ),
-      ProductModel(
-        id: '5449000000996',
-        barcode: '5449000000996',
-        name: 'Coca-Cola Original Taste',
-        brand: 'The Coca-Cola Company',
-        brandOwner: 'The Coca-Cola Company',
-        imageUrl:
-            'https://images.openfoodfacts.org/images/products/544/900/000/0996/front_en.385.400.jpg',
-        quantity: '330 ml',
-        categories: ['Beverages', 'Carbonated drinks', 'Sodas'],
-        categoryTags: ['en:carbonated-drinks', 'en:colas'],
-        ingredientsText:
-            'Carbonated Water, Sugar, Caramel Color E150d, Phosphoric Acid, Natural Flavourings, Caffeine',
-        rawIngredients: [
-          'Carbonated Water',
-          'Sugar',
-          'Caramel Color E150d',
-          'Phosphoric Acid',
-          'Natural Flavourings',
-          'Caffeine',
-        ],
-        ingredientsAnalysisTags: ['en:vegan', 'en:palm-oil-free'],
-        additivesTags: ['en:e150d', 'en:e338'],
-        ecoScore: 'E',
-        novaGroup: 4,
-        nutriScore: 'E',
-        ethicsScore: 2.1,
-        origins: 'Multi-Region High Water Footprint',
-        packaging: 'Aluminum Can (Single Use)',
-        labels: ['High Sugar'],
-        isBoycotted: true,
-      ),
-      ProductModel(
-        id: '5010029000100',
-        barcode: '5010029000100',
-        name: 'Clipper Organic Fairtrade Everyday Tea',
-        brand: 'Clipper Teas',
-        imageUrl:
-            'https://images.openfoodfacts.org/images/products/501/002/900/0100/front_en.100.400.jpg',
-        quantity: '80 bags / 250 g',
-        categories: ['Beverages', 'Teas', 'Fairtrade Certified'],
+        id: '8961008200102',
+        barcode: '8961008200102',
+        name: 'Tapal Danedar Black Tea',
+        brand: 'Tapal Tea',
+        imageUrl: '',
+        quantity: '450 g',
+        categories: ['Beverages', 'Teas', 'Black teas'],
         categoryTags: ['en:teas', 'en:black-teas'],
-        ingredientsText: 'Organically grown black tea 100%',
-        rawIngredients: ['Organic Black Tea'],
-        ingredientsAnalysisTags: ['en:vegan', 'en:palm-oil-free'],
+        ingredientsText: '100% Pure Black Tea Leaves',
+        rawIngredients: ['Black Tea Leaves'],
         ecoScore: 'A',
         novaGroup: 1,
         nutriScore: 'A',
-        ethicsScore: 9.6,
-        origins: 'Fairtrade Co-operatives (India & East Africa)',
-        packaging: '100% Biodegradable & Plastic-Free Bags',
-        labels: ['Organic', 'Fairtrade', 'Plastic-Free', 'B-Corp Certified'],
+        ethicsScore: 9.1,
+        origins: 'Pakistan',
+        packaging: 'Recyclable Paper Box',
+        labels: ['Halal', 'Made in Pakistan'],
+        isBoycotted: false,
+      ),
+      ProductModel(
+        id: '8964001430019',
+        barcode: '8964001430019',
+        name: 'Cola Next Classic',
+        brand: 'Cola Next (Mezan Group)',
+        imageUrl: '',
+        quantity: '500 ml',
+        categories: ['Beverages', 'Carbonated drinks', 'Sodas'],
+        categoryTags: ['en:sodas', 'en:colas'],
+        ingredientsText: 'Carbonated Water, Sugar, Caramel Color, Natural Flavours, Caffeine',
+        rawIngredients: ['Carbonated Water', 'Sugar', 'Caramel Color', 'Natural Flavours', 'Caffeine'],
+        ecoScore: 'C',
+        novaGroup: 4,
+        nutriScore: 'D',
+        ethicsScore: 7.4,
+        origins: 'Pakistan',
+        packaging: 'Recyclable PET Bottle',
+        labels: ['Halal', 'Made in Pakistan', 'Boycott-Free'],
+        isBoycotted: false,
+      ),
+      ProductModel(
+        id: '8961014011011',
+        barcode: '8961014011011',
+        name: 'Peek Freans Sooper Biscuits',
+        brand: 'Peek Freans (English Biscuit Manufacturers)',
+        imageUrl: '',
+        quantity: '150 g',
+        categories: ['Snacks', 'Biscuits'],
+        categoryTags: ['en:biscuits-and-cakes', 'en:biscuits'],
+        ingredientsText: 'Wheat Flour, Sugar, Vegetable Fat, Eggs, Milk Solids, Salt',
+        rawIngredients: ['Wheat Flour', 'Sugar', 'Vegetable Fat', 'Eggs', 'Milk Solids', 'Salt'],
+        ecoScore: 'C',
+        novaGroup: 4,
+        nutriScore: 'D',
+        ethicsScore: 7.6,
+        origins: 'Pakistan',
+        packaging: 'Plastic Wrapper',
+        labels: ['Halal', 'Made in Pakistan'],
+        isBoycotted: false,
+      ),
+      ProductModel(
+        id: '8961002000112',
+        barcode: '8961002000112',
+        name: 'Pakola Ice Cream Soda',
+        brand: 'Pakola (Mehran Bottlers)',
+        imageUrl: '',
+        quantity: '500 ml',
+        categories: ['Beverages', 'Carbonated drinks', 'Sodas'],
+        categoryTags: ['en:sodas'],
+        ingredientsText: 'Carbonated Water, Sugar, Citric Acid, Ice Cream Soda Flavour',
+        rawIngredients: ['Carbonated Water', 'Sugar', 'Citric Acid', 'Natural Flavour'],
+        ecoScore: 'C',
+        novaGroup: 4,
+        nutriScore: 'D',
+        ethicsScore: 7.9,
+        origins: 'Pakistan',
+        packaging: 'Recyclable Bottle / Can',
+        labels: ['Halal', 'Made in Pakistan'],
         isBoycotted: false,
       ),
     ];

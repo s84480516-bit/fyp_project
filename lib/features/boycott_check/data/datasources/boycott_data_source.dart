@@ -84,9 +84,18 @@ class BoycottDataSourceImpl implements BoycottDataSource {
       final rowName = _normalize(row['name'] ?? '');
       if (rowName.isEmpty || rowName.length < 3) continue;
 
-      final isMatch = brandTokens.any(
-        (token) => token == rowName || token.contains(rowName) || rowName.contains(token),
-      );
+      final isMatch = brandTokens.any((token) {
+        if (token == rowName) return true;
+        if (rowName.length >= 4 &&
+            RegExp('\\b${RegExp.escape(rowName)}\\b').hasMatch(token)) {
+          return true;
+        }
+        if (token.length >= 4 &&
+            RegExp('\\b${RegExp.escape(token)}\\b').hasMatch(rowName)) {
+          return true;
+        }
+        return false;
+      });
 
       if (!isMatch) continue;
 
@@ -209,25 +218,33 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     return result;
   }
 
+  bool _hasAnyWord(String normalizedText, List<String> keywords) {
+    return keywords.any(
+      (k) => RegExp('\\b${RegExp.escape(k)}\\b').hasMatch(normalizedText),
+    );
+  }
+
   BoycottRecordModel _matchLocalBoycottRecord(String brand) {
     final lower = _normalize(brand);
 
     // Nestlé & subsidiaries
-    if (lower.contains('nestle') ||
-        lower.contains('nesquik') ||
-        lower.contains('kitkat') ||
-        lower.contains('nespresso') ||
-        lower.contains('maggi') ||
-        lower.contains('purina') ||
-        lower.contains('gerber') ||
-        lower.contains('cerelac') ||
-        lower.contains('smarties') ||
-        lower.contains('milo') ||
-        lower.contains('carnation') ||
-        lower.contains('haagen dazs') ||
-        lower.contains('perrier') ||
-        lower.contains('san pellegrino') ||
-        lower.contains('vittel')) {
+    if (_hasAnyWord(lower, [
+      'nestle',
+      'nesquik',
+      'kitkat',
+      'nespresso',
+      'maggi',
+      'purina',
+      'gerber',
+      'cerelac',
+      'smarties',
+      'milo',
+      'carnation',
+      'haagen dazs',
+      'perrier',
+      'san pellegrino',
+      'vittel',
+    ])) {
       return const BoycottRecordModel(
         brandName: 'Nestlé',
         parentCompany: 'Nestlé S.A.',
@@ -254,16 +271,18 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // Coca-Cola & subsidiaries
-    if (lower.contains('coca cola') ||
-        lower.contains('coke') ||
-        lower.contains('fanta') ||
-        lower.contains('sprite') ||
-        lower.contains('dasani') ||
-        lower.contains('minute maid') ||
-        lower.contains('powerade') ||
-        lower.contains('costa coffee') ||
-        lower.contains('fuze tea') ||
-        lower.contains('smartwater')) {
+    if (_hasAnyWord(lower, [
+      'coca cola',
+      'coke',
+      'fanta',
+      'sprite',
+      'dasani',
+      'minute maid',
+      'powerade',
+      'costa coffee',
+      'fuze tea',
+      'smartwater',
+    ])) {
       return const BoycottRecordModel(
         brandName: 'The Coca-Cola Company',
         parentCompany: 'The Coca-Cola Company',
@@ -290,19 +309,22 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // PepsiCo & subsidiaries
-    if (lower.contains('pepsi') ||
-        lower.contains('frito lay') ||
-        lower.contains('lays') ||
-        lower.contains('doritos') ||
-        lower.contains('cheetos') ||
-        lower.contains('quaker') ||
-        lower.contains('sodastream') ||
-        lower.contains('sabra') ||
-        lower.contains('gatorade') ||
-        lower.contains('mirinda') ||
-        lower.contains('mountain dew') ||
-        lower.contains('tropicana') ||
-        lower.contains('7up')) {
+    if (_hasAnyWord(lower, [
+      'pepsi',
+      'pepsico',
+      'frito lay',
+      'lays',
+      'doritos',
+      'cheetos',
+      'quaker',
+      'sodastream',
+      'sabra',
+      'gatorade',
+      'mirinda',
+      'mountain dew',
+      'tropicana',
+      '7up',
+    ])) {
       return const BoycottRecordModel(
         brandName: 'PepsiCo',
         parentCompany: 'PepsiCo Inc.',
@@ -329,7 +351,7 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // McDonald's
-    if (lower.contains('mcdonald') || lower.contains('mc donald')) {
+    if (_hasAnyWord(lower, ['mcdonald', 'mcdonalds', 'mc donald'])) {
       return const BoycottRecordModel(
         brandName: 'McDonald\'s',
         parentCompany: 'McDonald\'s Corporation',
@@ -355,7 +377,7 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // Starbucks
-    if (lower.contains('starbucks')) {
+    if (_hasAnyWord(lower, ['starbucks'])) {
       return const BoycottRecordModel(
         brandName: 'Starbucks',
         parentCompany: 'Starbucks Corporation',
@@ -381,23 +403,25 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // Puma, Carrefour, Danone, Unilever, Mondelēz
-    if (lower.contains('puma') ||
-        lower.contains('carrefour') ||
-        lower.contains('danone') ||
-        lower.contains('activia') ||
-        lower.contains('alpro') ||
-        lower.contains('evian') ||
-        lower.contains('volvic') ||
-        lower.contains('unilever') ||
-        lower.contains('dove') ||
-        lower.contains('knorr') ||
-        lower.contains('lipton') ||
-        lower.contains('magnum') ||
-        lower.contains('mondelez') ||
-        lower.contains('cadbury') ||
-        lower.contains('oreo') ||
-        lower.contains('milka') ||
-        lower.contains('toblerone')) {
+    if (_hasAnyWord(lower, [
+      'puma',
+      'carrefour',
+      'danone',
+      'activia',
+      'alpro',
+      'evian',
+      'volvic',
+      'unilever',
+      'dove',
+      'knorr',
+      'lipton',
+      'magnum',
+      'mondelez',
+      'cadbury',
+      'oreo',
+      'milka',
+      'toblerone',
+    ])) {
       return BoycottRecordModel(
         brandName: brand,
         parentCompany: brand,

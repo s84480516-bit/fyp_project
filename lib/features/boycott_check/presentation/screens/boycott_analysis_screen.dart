@@ -633,7 +633,9 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
           Container(
             padding: EdgeInsets.all(12.r),
             decoration: BoxDecoration(
-              color: AppColors.safeLight.withValues(alpha: 0.5),
+              color: isDark
+                  ? AppColors.safe.withValues(alpha: 0.14)
+                  : AppColors.safeLight.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -951,20 +953,26 @@ class _BoycottAnalysisScreenState extends State<BoycottAnalysisScreen> {
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
                         decoration: BoxDecoration(
-                          color: AppColors.safeLight,
+                          color: isDark
+                              ? AppColors.safe.withValues(alpha: 0.22)
+                              : AppColors.safeLight,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.verified_rounded, size: 11.sp, color: AppColors.safe),
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 11.sp,
+                              color: isDark ? const Color(0xFF81C784) : AppColors.safe,
+                            ),
                             4.wt,
                             Text(
                               'Boycott-Free',
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.safe,
+                                color: isDark ? const Color(0xFF81C784) : AppColors.safe,
                               ),
                             ),
                           ],

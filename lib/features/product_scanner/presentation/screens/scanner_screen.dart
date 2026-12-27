@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/extensions/responsive_extension.dart';
+import '../../../../core/widgets/inputs/custom_text_field.dart';
 import '../../../../core/widgets/inputs/search_field.dart';
 import '../../../../core/widgets/loaders/custom_loader.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -21,12 +22,14 @@ class ScannerScreen extends StatefulWidget {
   State<ScannerScreen> createState() => _ScannerScreenState();
 }
 
-class _ScannerScreenState extends State<ScannerScreen> {
+class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
+  bool _isHandlingScan = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ScannerProvider>().initScanner();
     });
@@ -34,32 +37,346 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
 
-  void _onProductScanned(Product product) {
-    context.read<AuthProvider>().recordScan(isBoycotted: product.isBoycotted);
-    context.push(RouteNames.productDetails, extra: product);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    final provider = context.read<ScannerProvider>();
+
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _stopCameraSafely(provider);
+    } else if (state == AppLifecycleState.resumed) {
+      final isTopRoute = ModalRoute.of(context)?.isCurrent ?? false;
+      if (isTopRoute &&
+          !_isHandlingScan &&
+          provider.selectedNavIndex == 0 &&
+          provider.lastSearchQuery.isEmpty) {
+        _startCameraSafely(provider);
+      }
+    }
   }
 
-  void _handleBarcodeLookup(ScannerProvider provider, String barcode) {
-    provider.onBarcodeDetected(barcode).then((product) {
-      if (!mounted) return;
-      if (product != null) {
-        _onProductScanned(product);
-      } else {
-        final msg = provider.errorMessage ?? 'Product not found in Open Food Facts.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.boycott,
-            duration: const Duration(seconds: 3),
+  Future<void> _stopCameraSafely(ScannerProvider provider) async {
+    try {
+      await provider.scannerController.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _startCameraSafely(ScannerProvider provider) async {
+    try {
+      await provider.scannerController.start();
+    } catch (_) {}
+  }
+
+  Future<void> _onProductScanned(Product product) async {
+    final provider = context.read<ScannerProvider>();
+    context.read<AuthProvider>().recordScan(isBoycotted: product.isBoycotted);
+
+    await _stopCameraSafely(provider);
+    if (!mounted) return;
+
+    await context.push(RouteNames.productDetails, extra: product);
+
+    if (!mounted) return;
+    _isHandlingScan = false;
+    provider.resetScanner();
+    if (provider.selectedNavIndex == 0 && provider.lastSearchQuery.isEmpty) {
+      await _startCameraSafely(provider);
+    }
+  }
+
+  Future<void> _handleBarcodeLookup(ScannerProvider provider, String barcode) async {
+    if (_isHandlingScan) return;
+    final cleanCode = barcode.trim();
+    if (cleanCode.isEmpty) return;
+
+    _isHandlingScan = true;
+    await _stopCameraSafely(provider);
+
+    final product = await provider.onBarcodeDetected(cleanCode);
+    if (!mounted) {
+      _isHandlingScan = false;
+      return;
+    }
+
+    if (product != null) {
+      await _onProductScanned(product);
+      return;
+    }
+
+    // Barcode not in global APIs yet -> allow instant local identification & save
+    await _showLocalProductEntrySheet(
+      provider: provider,
+      initialBarcode: provider.notFoundBarcode ?? cleanCode,
+      subtitle: provider.errorMessage,
+    );
+
+    if (!mounted) return;
+    _isHandlingScan = false;
+    provider.resetScanner();
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? false) &&
+        provider.selectedNavIndex == 0 &&
+        provider.lastSearchQuery.isEmpty) {
+      await _startCameraSafely(provider);
+    }
+  }
+
+  Future<void> _showManualBarcodeDialog(ScannerProvider provider) async {
+    if (_isHandlingScan) return;
+    final codeController = TextEditingController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    await _stopCameraSafely(provider);
+    if (!mounted) return;
+
+    final enteredCode = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.qr_code_2_rounded, color: AppColors.primary),
+            8.wt,
+            Expanded(
+              child: Text(
+                'Enter Barcode Number',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.darkText : AppColors.lightText,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: CustomTextField(
+          controller: codeController,
+          hint: 'e.g. 8961003025014',
+          prefixIcon: Icons.dialpad_rounded,
+          keyboardType: TextInputType.number,
+          borderRadius: 12,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
           ),
-        );
-        provider.resetScanner();
-      }
-    });
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, codeController.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Lookup'),
+          ),
+        ],
+      ),
+    );
+
+    codeController.dispose();
+
+    if (!mounted) return;
+    if (enteredCode != null && enteredCode.isNotEmpty) {
+      await _handleBarcodeLookup(provider, enteredCode);
+    } else if (provider.selectedNavIndex == 0 && provider.lastSearchQuery.isEmpty) {
+      await _startCameraSafely(provider);
+    }
+  }
+
+  Future<void> _showLocalProductEntrySheet({
+    required ScannerProvider provider,
+    required String initialBarcode,
+    String? subtitle,
+  }) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final nameController = TextEditingController();
+    final brandController = TextEditingController();
+    final ingredientsController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final createdProduct = await showModalBottomSheet<Product>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkSurface : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42.w,
+                        height: 4.h,
+                        margin: EdgeInsets.only(bottom: 14.h),
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white24 : Colors.black12,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(9.r),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.inventory_2_outlined,
+                            color: AppColors.gold,
+                            size: 22.sp,
+                          ),
+                        ),
+                        12.wt,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Local / Unlisted Product',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? AppColors.darkText : AppColors.lightText,
+                                ),
+                              ),
+                              Text(
+                                'Barcode: $initialBarcode',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accentMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    10.ht,
+                    Text(
+                      subtitle ??
+                          'This local product is not in online registries yet. Enter its name and brand below to run instant boycott & safety checks and save it for future scans.',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.4,
+                        color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
+                      ),
+                    ),
+                    14.ht,
+                    CustomTextField(
+                      controller: nameController,
+                      title: 'Product Name',
+                      hint: 'e.g. Gourmet Lemon Soda',
+                      prefixIcon: Icons.shopping_bag_outlined,
+                      borderRadius: 12,
+                    ),
+                    12.ht,
+                    CustomTextField(
+                      controller: brandController,
+                      title: 'Brand / Company',
+                      hint: 'e.g. Gourmet, Tapal, Nestlé',
+                      prefixIcon: Icons.business_outlined,
+                      borderRadius: 12,
+                    ),
+                    12.ht,
+                    CustomTextField(
+                      controller: ingredientsController,
+                      title: 'Ingredients (Optional)',
+                      hint: 'e.g. Wheat flour, Sugar, Cocoa',
+                      prefixIcon: Icons.list_alt_rounded,
+                      enableValidation: false,
+                      borderRadius: 12,
+                    ),
+                    18.ht,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.symmetric(vertical: 12.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        12.wt,
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              if (!formKey.currentState!.validate()) return;
+                              final saved = await provider.saveCustomLocalProduct(
+                                barcode: initialBarcode,
+                                name: nameController.text,
+                                brand: brandController.text,
+                                ingredientsText: ingredientsController.text,
+                              );
+                              if (ctx.mounted) {
+                                Navigator.pop(ctx, saved);
+                              }
+                            },
+                            icon: Icon(Icons.verified_outlined, size: 18.sp),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Analyze & Save',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.symmetric(vertical: 12.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    nameController.dispose();
+    brandController.dispose();
+    ingredientsController.dispose();
+
+    if (createdProduct != null && mounted) {
+      await _onProductScanned(createdProduct);
+    }
   }
 
   @override
@@ -71,7 +388,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       body: Column(
         children: [
-          // Flexible Top Header & Search Bar (no fixed PreferredSize height overflow)
           Container(
             color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
             child: SafeArea(
@@ -167,23 +483,29 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                           decoration: BoxDecoration(
-                            color: AppColors.safeLight,
+                            color: isDark
+                                ? AppColors.safe.withValues(alpha: 0.2)
+                                : AppColors.safeLight,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.3),
+                              color: AppColors.primary.withValues(alpha: 0.35),
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.sensors_rounded, size: 12.sp, color: AppColors.safe),
+                              Icon(
+                                Icons.sensors_rounded,
+                                size: 12.sp,
+                                color: isDark ? const Color(0xFF81C784) : AppColors.safe,
+                              ),
                               4.wt,
                               Text(
                                 'LIVE',
                                 style: TextStyle(
                                   fontSize: 10.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: isDark ? const Color(0xFF81C784) : AppColors.primary,
                                 ),
                               ),
                             ],
@@ -219,7 +541,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
             ),
           ),
 
-          // Main Content Area
           Expanded(
             child: Stack(
               children: [
@@ -251,7 +572,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               const CustomLoader(color: AppColors.primary),
                               16.ht,
                               Text(
-                                'Analyzing ingredients & ethics...',
+                                'Looking up product & ethics...',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14.sp,
@@ -275,6 +596,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
           scannerProvider.setNavIndex(index);
           if (index == 0) {
             scannerProvider.resetScanner();
+            _startCameraSafely(scannerProvider);
+          } else {
+            _stopCameraSafely(scannerProvider);
           }
         },
         items: const [
@@ -306,6 +630,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
         MobileScanner(
           controller: provider.scannerController,
           onDetect: (capture) {
+            if (_isHandlingScan) return;
+            if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+
             final barcodes = capture.barcodes;
             for (final barcode in barcodes) {
               final rawValue = barcode.rawValue;
@@ -330,7 +657,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ),
                     12.ht,
                     Text(
-                      'Live Camera Ready',
+                      'Camera Unavailable',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
@@ -340,7 +667,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ),
                     6.ht,
                     Text(
-                      'Use demo chips below or scan with device camera',
+                      'Tap "Enter Code" below or search by brand name above.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white70,
@@ -367,8 +694,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
           child: ScanBottomSheet(
             isTorchOn: provider.isTorchOn,
             onToggleTorch: () => provider.toggleTorch(),
-            onCancel: () {
+            onManualEntry: () => _showManualBarcodeDialog(provider),
+            onReset: () {
+              _isHandlingScan = false;
               provider.resetScanner();
+              _startCameraSafely(provider);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Scanner reset'),
@@ -376,7 +706,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
               );
             },
-            onQuickScan: (code) => _handleBarcodeLookup(provider, code),
           ),
         ),
       ],
@@ -461,7 +790,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ),
           8.ht,
           Text(
-            'Over 3 million products categorized by ingredient safety, boycott compliance, and ecological footprint.',
+            'Search millions of products by name or brand to inspect ingredient safety, boycott status, and Pakistani alternatives.',
             style: TextStyle(
               fontSize: 13.sp,
               color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
@@ -474,32 +803,32 @@ class _ScannerScreenState extends State<ScannerScreen> {
             children: [
               _buildCategoryChip(
                 Icons.local_cafe_outlined,
-                'Plant Milks',
-                'Oat milk',
+                'Dairy & Milk',
+                'Milk',
                 provider,
               ),
               _buildCategoryChip(
                 Icons.cookie_outlined,
-                'Fairtrade Cocoa',
-                'Chocolate',
+                'Biscuits & Cocoa',
+                'Biscuit',
                 provider,
               ),
               _buildCategoryChip(
                 Icons.emoji_food_beverage_outlined,
-                'Organic Teas',
+                'Teas',
                 'Tea',
                 provider,
               ),
               _buildCategoryChip(
                 Icons.local_drink_outlined,
-                'Natural Drinks',
-                'Juice',
+                'Beverages',
+                'Cola',
                 provider,
               ),
               _buildCategoryChip(
                 Icons.bakery_dining_outlined,
-                'Artisan Breads',
-                'Sourdough',
+                'Snacks',
+                'Snacks',
                 provider,
               ),
             ],
@@ -571,6 +900,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Widget _buildProductListTile(Product product, bool isDark) {
+    final badgeColor = product.isBoycotted
+        ? (isDark ? const Color(0xFFFF8A80) : AppColors.boycott)
+        : (isDark ? const Color(0xFF81C784) : AppColors.safe);
+
     return Card(
       margin: EdgeInsets.only(bottom: 12.h),
       child: ListTile(
@@ -623,9 +956,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
                   decoration: BoxDecoration(
-                    color: product.isBoycotted
-                        ? AppColors.boycottLight
-                        : AppColors.safeLight,
+                    color: (product.isBoycotted ? AppColors.boycott : AppColors.safe)
+                        .withValues(alpha: isDark ? 0.22 : 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -636,9 +968,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             ? Icons.flag_rounded
                             : Icons.verified_rounded,
                         size: 11.sp,
-                        color: product.isBoycotted
-                            ? AppColors.boycott
-                            : AppColors.safe,
+                        color: badgeColor,
                       ),
                       4.wt,
                       Text(
@@ -646,9 +976,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         style: TextStyle(
                           fontSize: 10.sp,
                           fontWeight: FontWeight.bold,
-                          color: product.isBoycotted
-                              ? AppColors.boycott
-                              : AppColors.safe,
+                          color: badgeColor,
                         ),
                       ),
                     ],
