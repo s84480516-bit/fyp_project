@@ -30,7 +30,8 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
       'code,_id,product_name_en,product_name,generic_name_en,generic_name,'
       'abbreviated_product_name,brands,brand_owner,image_url,image_front_url,'
       'image_front_small_url,quantity,categories,categories_tags,ingredients_text_en,'
-      'ingredients_text,ingredients,ingredients_analysis_tags,additives_tags,'
+      'ingredients_text,ingredients,ingredients_tags,ingredients_hierarchy,'
+      'ingredients_analysis_tags,additives_tags,allergens_tags,'
       'ecoscore_grade,nova_group,nutriscore_grade,origins,origins_tags,countries,'
       'countries_tags,packaging,labels_tags';
 

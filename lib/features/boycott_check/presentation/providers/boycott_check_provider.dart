@@ -37,7 +37,17 @@ class BoycottCheckProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _record = await _checkBoycottStatusUseCase(product.brand);
+      final queryTerms = [
+        if (product.brand.trim().isNotEmpty &&
+            product.brand.trim() != 'Independent Producer')
+          product.brand.trim(),
+        if (product.brandOwner.trim().isNotEmpty) product.brandOwner.trim(),
+        if (product.name.trim().isNotEmpty) product.name.trim(),
+      ].join(', ');
+
+      _record = await _checkBoycottStatusUseCase(
+        queryTerms.isNotEmpty ? queryTerms : product.brand,
+      );
       _safeAlternatives = await _getAlternativesUseCase(product);
     } catch (e) {
       _errorMessage = 'Could not verify brand boycott registry: ${e.toString()}';

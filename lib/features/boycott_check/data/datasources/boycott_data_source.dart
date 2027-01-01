@@ -150,7 +150,8 @@ class BoycottDataSourceImpl implements BoycottDataSource {
         .replaceAll('é', 'e')
         .replaceAll('è', 'e')
         .replaceAll('ë', 'e')
-        .replaceAll(RegExp(r"['’`\-_.]"), ' ')
+        .replaceAll(RegExp(r"['’`]"), '')
+        .replaceAll(RegExp(r'[\-_.]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
@@ -239,6 +240,10 @@ class BoycottDataSourceImpl implements BoycottDataSource {
       'cerelac',
       'smarties',
       'milo',
+      'nido',
+      'lactogen',
+      'bunyad',
+      'fruita vitals',
       'carnation',
       'haagen dazs',
       'perrier',
@@ -314,6 +319,8 @@ class BoycottDataSourceImpl implements BoycottDataSource {
       'pepsico',
       'frito lay',
       'lays',
+      'kurkure',
+      'wavy',
       'doritos',
       'cheetos',
       'quaker',
@@ -322,6 +329,9 @@ class BoycottDataSourceImpl implements BoycottDataSource {
       'gatorade',
       'mirinda',
       'mountain dew',
+      'sting',
+      'aquafina',
+      'slice',
       'tropicana',
       '7up',
     ])) {
@@ -447,9 +457,10 @@ class BoycottDataSourceImpl implements BoycottDataSource {
     }
 
     // Verified Boycott-Free fallback
+    final displayBrand = brand.split(',').first.trim();
     return BoycottRecordModel(
-      brandName: brand.isEmpty ? 'Verified Producer' : brand,
-      parentCompany: brand.isEmpty ? 'Independent Producer' : brand,
+      brandName: displayBrand.isEmpty ? 'Verified Producer' : displayBrand,
+      parentCompany: displayBrand.isEmpty ? 'Independent Producer' : displayBrand,
       isFlagged: false,
       isPalestineRelated: false,
       proofUrl: 'https://bdsmovement.net',

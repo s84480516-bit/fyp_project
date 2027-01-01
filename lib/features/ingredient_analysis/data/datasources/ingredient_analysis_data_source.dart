@@ -65,25 +65,78 @@ class IngredientAnalysisDataSourceImpl implements IngredientAnalysisDataSource {
     }
 
     if (results.isEmpty) {
-      // Honest summary when Open Food Facts has no ingredient text for this barcode
+      return _estimateCategoryIngredients(
+        product,
+        defaultVegan: isProductVegan,
+        defaultOrganic: isProductOrganic,
+        defaultPalmOilFree: isProductPalmOilFree,
+      );
+    }
+
+    return results;
+  }
+
+  List<IngredientItemModel> _estimateCategoryIngredients(
+    Product product, {
+    required bool defaultVegan,
+    required bool defaultOrganic,
+    required bool defaultPalmOilFree,
+  }) {
+    final text = '${product.name} ${product.brand} ${product.categories.join(' ')}'.toLowerCase();
+
+    List<String> estimatedNames;
+    if (text.contains('lay') || text.contains('chip') || text.contains('crisp') || text.contains('slanty')) {
+      estimatedNames = ['Potatoes', 'Vegetable Oil (Palm Olein)', 'Salt', 'Seasoning & Flavourings'];
+    } else if (text.contains('nimko') || text.contains('namkeen') || text.contains('dal') || text.contains('sev')) {
+      estimatedNames = ['Gram Flour (Besan)', 'Lentils', 'Peanuts', 'Vegetable Oil', 'Salt & Spices'];
+    } else if (text.contains('biscuit') || text.contains('cookie') || text.contains('donut') || text.contains('cake') || text.contains('wafer')) {
+      estimatedNames = ['Wheat Flour', 'Sugar', 'Vegetable Fat (Palm Oil)', 'Milk Solids', 'Raising Agents'];
+    } else if (text.contains('cola') || text.contains('soda') || text.contains('pepsi') || text.contains('sprite') || text.contains('fanta')) {
+      estimatedNames = ['Carbonated Water', 'Sugar', 'Caramel Color E150d', 'Phosphoric Acid', 'Natural Flavourings', 'Caffeine'];
+    } else if (text.contains('chocolate') || text.contains('cocoa') || text.contains('nesquik')) {
+      estimatedNames = ['Sugar', 'Cocoa Powder', 'Vegetable Fat', 'Soy Lecithin', 'Vanillin Flavouring'];
+    } else if (text.contains('noodle') || text.contains('pasta') || text.contains('maggi') || text.contains('shoop')) {
+      estimatedNames = ['Wheat Flour', 'Palm Oil', 'Salt', 'Monosodium Glutamate (Seasoning)', 'Spices'];
+    } else if (text.contains('tea') || text.contains('chai')) {
+      estimatedNames = ['Black Tea Leaves'];
+    } else if (text.contains('milk') || text.contains('dairy')) {
+      estimatedNames = ['Standardized Cow Milk'];
+    } else {
       return [
         IngredientItemModel(
-          name: 'Ingredients Not Listed on Open Food Facts',
+          name: 'Ingredients Not Listed Yet',
           status: (product.novaGroup ?? 2) >= 4
               ? IngredientSafetyStatus.attention
               : IngredientSafetyStatus.safe,
           explanation:
-              'The manufacturer or community has not submitted a full ingredient list for "${product.name}" yet. Nutrition & Eco-Score grades from Open Food Facts are still reflected above.',
+              'Exact ingredient text has not been submitted to Open Food Facts for "${product.name}". Eco-Score, Nutri-Score, and boycott verification are shown above.',
           riskCategory: 'Incomplete Label Data',
           safetyBadgeText: (product.novaGroup ?? 2) >= 4 ? 'Attention' : 'Info',
-          isOrganic: isProductOrganic,
-          isVegan: isProductVegan,
-          isPalmOilFree: isProductPalmOilFree,
+          isOrganic: defaultOrganic,
+          isVegan: defaultVegan,
+          isPalmOilFree: defaultPalmOilFree,
         ),
       ];
     }
 
-    return results;
+    return estimatedNames.map((name) {
+      final analyzed = _analyzeIngredient(
+        name,
+        defaultVegan: defaultVegan,
+        defaultOrganic: defaultOrganic,
+        defaultPalmOilFree: defaultPalmOilFree,
+      );
+      return IngredientItemModel(
+        name: analyzed.name,
+        status: analyzed.status,
+        explanation: '${analyzed.explanation} (Estimated from typical ${product.categories.isNotEmpty ? product.categories.first : 'category'} formulation; exact label not yet on Open Food Facts.)',
+        riskCategory: 'Estimated • ${analyzed.riskCategory}',
+        safetyBadgeText: analyzed.safetyBadgeText,
+        isOrganic: analyzed.isOrganic,
+        isVegan: analyzed.isVegan,
+        isPalmOilFree: analyzed.isPalmOilFree,
+      );
+    }).toList();
   }
 
   String _cleanIngredientName(String raw) {

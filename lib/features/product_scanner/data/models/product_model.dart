@@ -39,7 +39,8 @@ class ProductModel extends Product {
         .replaceAll('é', 'e')
         .replaceAll('è', 'e')
         .replaceAll('ë', 'e')
-        .replaceAll(RegExp(r"['’`\-_.]"), ' ')
+        .replaceAll(RegExp(r"['’`]"), '')
+        .replaceAll(RegExp(r'[\-_.]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
@@ -55,6 +56,10 @@ class ProductModel extends Product {
       'gerber',
       'cerelac',
       'milo',
+      'nido',
+      'lactogen',
+      'bunyad',
+      'fruita vitals',
       'coca cola',
       'coke',
       'fanta',
@@ -67,6 +72,8 @@ class ProductModel extends Product {
       'pepsico',
       'frito lay',
       'lays',
+      'kurkure',
+      'wavy',
       'doritos',
       'cheetos',
       'quaker',
@@ -75,6 +82,9 @@ class ProductModel extends Product {
       'gatorade',
       'mirinda',
       'mountain dew',
+      'sting',
+      'aquafina',
+      'slice',
       'tropicana',
       '7up',
       'mcdonald',
@@ -415,6 +425,37 @@ class ProductModel extends Product {
           .toList();
     }
 
+    // Fallback to Open Food Facts English ingredient tags if structured list/text was empty or non-English
+    if (rawIngredients.isEmpty && data['ingredients_tags'] is List) {
+      rawIngredients = (data['ingredients_tags'] as List)
+          .where((e) => e.toString().startsWith('en:') || !e.toString().contains(':'))
+          .map((e) => _formatEnglishTag(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
+    if (rawIngredients.isEmpty && data['ingredients_hierarchy'] is List) {
+      rawIngredients = (data['ingredients_hierarchy'] as List)
+          .where((e) => e.toString().startsWith('en:'))
+          .map((e) => _formatEnglishTag(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+
+    // Deduplicate while preserving order
+    final seenIng = <String>{};
+    rawIngredients = rawIngredients.where((item) {
+      final key = item.toLowerCase();
+      if (seenIng.contains(key)) return false;
+      seenIng.add(key);
+      return true;
+    }).toList();
+
+    final resolvedIngredientsText = rawIngredients.isNotEmpty
+        ? rawIngredients.join(', ')
+        : (_isLikelyNonEnglish(ingredientsText) ? '' : ingredientsText);
+
     final analysisTags = (data['ingredients_analysis_tags'] is List)
         ? (data['ingredients_analysis_tags'] as List).map((e) => e.toString()).toList()
         : (data['ingredientsAnalysisTags'] is List)
@@ -481,7 +522,7 @@ class ProductModel extends Product {
       quantity: quantity,
       categories: categoriesList,
       categoryTags: categoryTags,
-      ingredientsText: ingredientsText,
+      ingredientsText: resolvedIngredientsText,
       rawIngredients: rawIngredients,
       ingredientsAnalysisTags: analysisTags,
       additivesTags: additivesTags,
