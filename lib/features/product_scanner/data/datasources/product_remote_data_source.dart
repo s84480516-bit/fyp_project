@@ -27,10 +27,10 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
   ProductRemoteDataSourceImpl(this._dioClient);
 
   static const String _productFields =
-      'code,_id,product_name,product_name_en,generic_name,generic_name_en,'
+      'code,_id,product_name_en,product_name,generic_name_en,generic_name,'
       'abbreviated_product_name,brands,brand_owner,image_url,image_front_url,'
-      'image_front_small_url,quantity,categories,categories_tags,ingredients_text,'
-      'ingredients_text_en,ingredients,ingredients_analysis_tags,additives_tags,'
+      'image_front_small_url,quantity,categories,categories_tags,ingredients_text_en,'
+      'ingredients_text,ingredients,ingredients_analysis_tags,additives_tags,'
       'ecoscore_grade,nova_group,nutriscore_grade,origins,origins_tags,countries,'
       'countries_tags,packaging,labels_tags';
 
@@ -38,45 +38,49 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
   Future<ProductModel> getProductByBarcode(String barcode) async {
     bool hadNetworkFailure = false;
 
-    // 1. Open Food Facts (global food & beverages)
-    final offResult = await _tryOpenFactsLookup(
-      Endpoints.productByBarcode(barcode),
-      onNetworkError: () => hadNetworkFailure = true,
-    );
-    if (offResult != null) return offResult;
+    // Query all open registries in parallel so any barcode resolves quickly
+    final results = await Future.wait<ProductModel?>([
+      _tryOpenFactsLookup(
+        Endpoints.productByBarcode(barcode),
+        onNetworkError: () => hadNetworkFailure = true,
+      ),
+      _tryOpenFactsLookup(
+        Endpoints.pkProductByBarcode(barcode),
+        onNetworkError: () => hadNetworkFailure = true,
+      ),
+      _tryOpenFactsLookup(
+        Endpoints.beautyProductByBarcode(barcode),
+        onNetworkError: () => hadNetworkFailure = true,
+      ),
+      _tryOpenFactsLookup(
+        Endpoints.generalProductByBarcode(barcode),
+        onNetworkError: () => hadNetworkFailure = true,
+      ),
+      _tryUpcItemDbLookup(barcode),
+    ]);
 
-    // 2. Open Beauty Facts (soaps, shampoos, creams, personal care)
-    final obfResult = await _tryOpenFactsLookup(
-      Endpoints.beautyProductByBarcode(barcode),
-      onNetworkError: () => hadNetworkFailure = true,
-    );
-    if (obfResult != null) return obfResult;
+    for (final product in results) {
+      if (product != null) return product;
+    }
 
-    // 3. Open Products Facts (household, detergents, local packaged goods)
-    final opfResult = await _tryOpenFactsLookup(
-      Endpoints.generalProductByBarcode(barcode),
-      onNetworkError: () => hadNetworkFailure = true,
-    );
-    if (opfResult != null) return opfResult;
-
-    // 4. UPCitemdb (broad retail EAN/UPC database including local & regional SKUs)
-    final upcResult = await _tryUpcItemDbLookup(barcode);
-    if (upcResult != null) return upcResult;
-
-    // 5. Known Pakistani / regional local product registry fallback
+    // Check known Pakistani local catalog fallback
     final localMatch = _findLocalPakistaniProduct(barcode);
     if (localMatch != null) return localMatch;
 
     if (hadNetworkFailure) {
       throw ProductNotFoundException(
         barcode,
-        message: 'Could not reach product servers. Check connection or add product details manually.',
+        message: 'Could not reach product servers. Enter details below to check & save locally.',
       );
     }
 
+    final prefixHint = barcode.startsWith('896')
+        ? 'Pakistani barcode (GS1 896) is not yet listed online.'
+        : 'Barcode $barcode is not listed in global registries yet.';
+
     throw ProductNotFoundException(
       barcode,
-      message: 'Barcode $barcode is not in global databases yet.',
+      message: '$prefixHint Enter name & brand below to analyze and save it.',
     );
   }
 
@@ -89,8 +93,11 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         method: 'GET',
         url: url,
         requiredAuth: false,
-        queryParams: {'fields': _productFields},
-        receiveTimeout: const Duration(seconds: 7),
+        queryParams: {
+          'fields': _productFields,
+          'lc': 'en',
+        },
+        receiveTimeout: const Duration(seconds: 6),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -119,7 +126,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         url: Endpoints.upcItemDbLookup,
         requiredAuth: false,
         queryParams: {'upc': barcode},
-        receiveTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 5),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -174,6 +181,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
           'page_size': 20,
           'fields': _productFields,
         },
+        receiveTimeout: const Duration(seconds: 8),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -203,6 +211,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
             'page_size': 20,
             'fields': _productFields,
           },
+          receiveTimeout: const Duration(seconds: 8),
         );
 
         if (v2Response.statusCode == 200 && v2Response.data != null) {
@@ -224,7 +233,8 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
     return _localPakistaniCatalog()
         .where((p) =>
             p.name.toLowerCase().contains(trimmed.toLowerCase()) ||
-            p.brand.toLowerCase().contains(trimmed.toLowerCase()))
+            p.brand.toLowerCase().contains(trimmed.toLowerCase()) ||
+            p.categories.join(' ').toLowerCase().contains(trimmed.toLowerCase()))
         .toList();
   }
 
@@ -334,6 +344,26 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         ethicsScore: 7.9,
         origins: 'Pakistan',
         packaging: 'Recyclable Bottle / Can',
+        labels: ['Halal', 'Made in Pakistan'],
+        isBoycotted: false,
+      ),
+      ProductModel(
+        id: '8961003021016',
+        barcode: '8961003021016',
+        name: 'Bake Parlor Special Nimko Mix',
+        brand: 'Bake Parlor (Pakistan)',
+        imageUrl: '',
+        quantity: '150 g',
+        categories: ['Snacks', 'Nimko', 'Savoury Mix'],
+        categoryTags: ['en:salty-snacks', 'en:namkeen'],
+        ingredientsText: 'Gram Flour, Lentils, Peanuts, Vegetable Oil, Salt, Red Chilli, Turmeric',
+        rawIngredients: ['Gram Flour', 'Lentils', 'Peanuts', 'Vegetable Oil', 'Salt', 'Spices'],
+        ecoScore: 'B',
+        novaGroup: 3,
+        nutriScore: 'C',
+        ethicsScore: 8.4,
+        origins: 'Pakistan',
+        packaging: 'Foil Pouch',
         labels: ['Halal', 'Made in Pakistan'],
         isBoycotted: false,
       ),

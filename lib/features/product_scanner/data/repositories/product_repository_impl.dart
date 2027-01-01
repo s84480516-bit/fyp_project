@@ -16,14 +16,19 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<Product> getProductByBarcode(String barcode) async {
+    // If user previously identified/saved this local product on-device, return immediately
+    final cached = await _localDataSource.getCachedProduct(barcode);
+    if (cached != null && cached.origins.startsWith('Local Market')) {
+      return cached;
+    }
+
     try {
-      // Always fetch live data from Open Food Facts API first
+      // Always fetch live data from Open Food Facts / open registries first
       final remoteProduct = await _remoteDataSource.getProductByBarcode(barcode);
       await _localDataSource.saveScan(remoteProduct);
       return remoteProduct;
     } catch (e) {
-      // Fall back to local cache only if offline / network fails
-      final cached = await _localDataSource.getCachedProduct(barcode);
+      // Fall back to local cache if offline / network fails
       if (cached != null) {
         return cached;
       }

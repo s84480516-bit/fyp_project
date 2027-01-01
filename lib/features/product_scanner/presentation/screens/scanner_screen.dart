@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/router/route_names.dart';
@@ -78,17 +79,12 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     final provider = context.read<ScannerProvider>();
     context.read<AuthProvider>().recordScan(isBoycotted: product.isBoycotted);
 
-    await _stopCameraSafely(provider);
     if (!mounted) return;
-
     await context.push(RouteNames.productDetails, extra: product);
 
     if (!mounted) return;
     _isHandlingScan = false;
     provider.resetScanner();
-    if (provider.selectedNavIndex == 0 && provider.lastSearchQuery.isEmpty) {
-      await _startCameraSafely(provider);
-    }
   }
 
   Future<void> _handleBarcodeLookup(ScannerProvider provider, String barcode) async {
@@ -97,7 +93,6 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     if (cleanCode.isEmpty) return;
 
     _isHandlingScan = true;
-    await _stopCameraSafely(provider);
 
     final product = await provider.onBarcodeDetected(cleanCode);
     if (!mounted) {
@@ -118,14 +113,29 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     );
 
     if (!mounted) return;
+    await Future.delayed(const Duration(milliseconds: 500));
     _isHandlingScan = false;
     provider.resetScanner();
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (mounted &&
-        (ModalRoute.of(context)?.isCurrent ?? false) &&
-        provider.selectedNavIndex == 0 &&
-        provider.lastSearchQuery.isEmpty) {
-      await _startCameraSafely(provider);
+  }
+
+  Future<void> _pickAndScanImage(ScannerProvider provider) async {
+    if (_isHandlingScan) return;
+    final picker = ImagePicker();
+    final XFile? picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) return;
+
+    final code = await provider.extractBarcodeFromImage(picked.path);
+    if (!mounted) return;
+
+    if (code != null && code.isNotEmpty) {
+      await _handleBarcodeLookup(provider, code);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No barcode detected in the selected photo. Try a clearer shot or Enter Code.'),
+          duration: Duration(seconds: 3),
+        ),
+      );
     }
   }
 
@@ -192,6 +202,17 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     }
   }
 
+  String _gs1RegionHint(String barcode) {
+    if (barcode.startsWith('896')) return 'Pakistan (GS1 896)';
+    if (barcode.startsWith('729')) return 'Israel Origin Prefix (GS1 729)';
+    if (barcode.startsWith('629')) return 'UAE (GS1 629)';
+    if (barcode.startsWith('628')) return 'Saudi Arabia (GS1 628)';
+    if (barcode.startsWith('869')) return 'Turkey (GS1 869)';
+    if (barcode.startsWith('890')) return 'India (GS1 890)';
+    if (barcode.startsWith('50')) return 'United Kingdom (GS1 50)';
+    return 'Global / Local SKU';
+  }
+
   Future<void> _showLocalProductEntrySheet({
     required ScannerProvider provider,
     required String initialBarcode,
@@ -202,166 +223,225 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
     final brandController = TextEditingController();
     final ingredientsController = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    String selectedCategory = 'Biscuits';
+    const categories = [
+      'Biscuits',
+      'Nimko',
+      'Chips',
+      'Beverages',
+      'Dairy',
+      'Tea',
+      'Noodles',
+      'Spices',
+    ];
+    final gs1Hint = _gs1RegionHint(initialBarcode);
+    final is729 = initialBarcode.startsWith('729');
 
     final createdProduct = await showModalBottomSheet<Product>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 42.w,
-                        height: 4.h,
-                        margin: EdgeInsets.only(bottom: 14.h),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.white24 : Colors.black12,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(9.r),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42.w,
+                          height: 4.h,
+                          margin: EdgeInsets.only(bottom: 14.h),
                           decoration: BoxDecoration(
-                            color: AppColors.gold.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.inventory_2_outlined,
-                            color: AppColors.gold,
-                            size: 22.sp,
+                            color: isDark ? Colors.white24 : Colors.black12,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        12.wt,
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Local / Unlisted Product',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                                ),
-                              ),
-                              Text(
-                                'Barcode: $initialBarcode',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.accentMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    10.ht,
-                    Text(
-                      subtitle ??
-                          'This local product is not in online registries yet. Enter its name and brand below to run instant boycott & safety checks and save it for future scans.',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        height: 1.4,
-                        color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
                       ),
-                    ),
-                    14.ht,
-                    CustomTextField(
-                      controller: nameController,
-                      title: 'Product Name',
-                      hint: 'e.g. Gourmet Lemon Soda',
-                      prefixIcon: Icons.shopping_bag_outlined,
-                      borderRadius: 12,
-                    ),
-                    12.ht,
-                    CustomTextField(
-                      controller: brandController,
-                      title: 'Brand / Company',
-                      hint: 'e.g. Gourmet, Tapal, Nestlé',
-                      prefixIcon: Icons.business_outlined,
-                      borderRadius: 12,
-                    ),
-                    12.ht,
-                    CustomTextField(
-                      controller: ingredientsController,
-                      title: 'Ingredients (Optional)',
-                      hint: 'e.g. Wheat flour, Sugar, Cocoa',
-                      prefixIcon: Icons.list_alt_rounded,
-                      enableValidation: false,
-                      borderRadius: 12,
-                    ),
-                    18.ht,
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(ctx),
-                            style: OutlinedButton.styleFrom(
-                              padding: EdgeInsets.symmetric(vertical: 12.h),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                      Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(9.r),
+                            decoration: BoxDecoration(
+                              color: (is729 ? AppColors.boycott : AppColors.gold)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Text('Cancel'),
+                            child: Icon(
+                              is729
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.inventory_2_outlined,
+                              color: is729 ? AppColors.boycott : AppColors.gold,
+                              size: 22.sp,
+                            ),
                           ),
+                          12.wt,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Local / Unlisted Product',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                                  ),
+                                ),
+                                Text(
+                                  '$initialBarcode • $gs1Hint',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: is729
+                                        ? AppColors.boycott
+                                        : AppColors.accentMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      10.ht,
+                      Text(
+                        subtitle ??
+                            'Enter the product name, brand, and category to run boycott & safety analysis and save it for instant future scans.',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          height: 1.4,
+                          color: isDark ? AppColors.darkSubText : AppColors.lightSubText,
                         ),
-                        12.wt,
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton.icon(
-                            onPressed: () async {
-                              if (!formKey.currentState!.validate()) return;
-                              final saved = await provider.saveCustomLocalProduct(
-                                barcode: initialBarcode,
-                                name: nameController.text,
-                                brand: brandController.text,
-                                ingredientsText: ingredientsController.text,
-                              );
-                              if (ctx.mounted) {
-                                Navigator.pop(ctx, saved);
-                              }
+                      ),
+                      12.ht,
+                      Text(
+                        'Category',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColors.darkText : AppColors.lightText,
+                        ),
+                      ),
+                      8.ht,
+                      Wrap(
+                        spacing: 6.w,
+                        runSpacing: 6.h,
+                        children: categories.map((cat) {
+                          final selected = selectedCategory == cat;
+                          return ChoiceChip(
+                            label: Text(cat),
+                            selected: selected,
+                            selectedColor: AppColors.primary,
+                            backgroundColor:
+                                isDark ? const Color(0xFF1F2730) : const Color(0xFFF3F5F7),
+                            labelStyle: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? Colors.white
+                                  : (isDark ? AppColors.darkText : AppColors.lightText),
+                            ),
+                            onSelected: (_) {
+                              setSheetState(() {
+                                selectedCategory = cat;
+                              });
                             },
-                            icon: Icon(Icons.verified_outlined, size: 18.sp),
-                            label: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'Analyze & Save',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                          );
+                        }).toList(),
+                      ),
+                      12.ht,
+                      CustomTextField(
+                        controller: nameController,
+                        title: 'Product Name',
+                        hint: 'e.g. Special Mix Nimko / Sooper',
+                        prefixIcon: Icons.shopping_bag_outlined,
+                        borderRadius: 12,
+                      ),
+                      12.ht,
+                      CustomTextField(
+                        controller: brandController,
+                        title: 'Brand / Company',
+                        hint: 'e.g. Bake Parlor, Peek Freans, Bisconni',
+                        prefixIcon: Icons.business_outlined,
+                        borderRadius: 12,
+                      ),
+                      12.ht,
+                      CustomTextField(
+                        controller: ingredientsController,
+                        title: 'Ingredients (Optional)',
+                        hint: 'e.g. Wheat flour, Sugar, Palm oil',
+                        prefixIcon: Icons.list_alt_rounded,
+                        enableValidation: false,
+                        borderRadius: 12,
+                      ),
+                      18.ht,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              style: OutlinedButton.styleFrom(
+                                padding: EdgeInsets.symmetric(vertical: 12.h),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
+                              child: const Text('Cancel'),
                             ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.symmetric(vertical: 12.h),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          ),
+                          12.wt,
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton.icon(
+                              onPressed: () async {
+                                if (!formKey.currentState!.validate()) return;
+                                final saved = await provider.saveCustomLocalProduct(
+                                  barcode: initialBarcode,
+                                  name: nameController.text,
+                                  brand: brandController.text,
+                                  category: selectedCategory,
+                                  ingredientsText: ingredientsController.text,
+                                );
+                                if (ctx.mounted) {
+                                  Navigator.pop(ctx, saved);
+                                }
+                              },
+                              icon: Icon(Icons.verified_outlined, size: 18.sp),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Analyze & Save',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.symmetric(vertical: 12.h),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -694,6 +774,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           child: ScanBottomSheet(
             isTorchOn: provider.isTorchOn,
             onToggleTorch: () => provider.toggleTorch(),
+            onPickImage: () => _pickAndScanImage(provider),
             onManualEntry: () => _showManualBarcodeDialog(provider),
             onReset: () {
               _isHandlingScan = false;
@@ -802,15 +883,21 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
             runSpacing: 8.h,
             children: [
               _buildCategoryChip(
-                Icons.local_cafe_outlined,
-                'Dairy & Milk',
-                'Milk',
+                Icons.cookie_outlined,
+                'Biscuits',
+                'Biscuit',
                 provider,
               ),
               _buildCategoryChip(
-                Icons.cookie_outlined,
-                'Biscuits & Cocoa',
-                'Biscuit',
+                Icons.rice_bowl_outlined,
+                'Nimko',
+                'Nimko',
+                provider,
+              ),
+              _buildCategoryChip(
+                Icons.local_cafe_outlined,
+                'Dairy & Milk',
+                'Milk',
                 provider,
               ),
               _buildCategoryChip(

@@ -30,11 +30,25 @@ class ScannerProvider extends ChangeNotifier {
   MobileScannerController get scannerController {
     _scannerController ??= MobileScannerController(
       detectionSpeed: DetectionSpeed.normal,
-      detectionTimeoutMs: 1200,
+      detectionTimeoutMs: 900,
+      autoZoom: true,
       facing: CameraFacing.back,
       torchEnabled: false,
     );
     return _scannerController!;
+  }
+
+  Future<String?> extractBarcodeFromImage(String imagePath) async {
+    try {
+      final capture = await scannerController.analyzeImage(imagePath);
+      if (capture != null && capture.barcodes.isNotEmpty) {
+        for (final b in capture.barcodes) {
+          final val = b.rawValue?.trim();
+          if (val != null && val.isNotEmpty) return val;
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   ScannerStatus _status = ScannerStatus.initial;
@@ -139,7 +153,7 @@ class ScannerProvider extends ChangeNotifier {
       'brands': brand.trim(),
       'categories': category.trim(),
       'ingredients_text': ingredientsText.trim(),
-      'origins': barcode.startsWith('896') ? 'Pakistan' : 'Local Market',
+      'origins': barcode.startsWith('896') ? 'Local Market (Pakistan)' : 'Local Market',
     });
 
     if (_saveScanUseCase != null) {

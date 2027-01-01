@@ -26,9 +26,9 @@ class HomeScreen extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Full-Screen Background Food Image
+          // Full-Screen Background Image Matching ScanEth AI (Barcode Product Scanning)
           Image.asset(
-            AppAssets.foodBackdrop,
+            AppAssets.scanEthHero,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(
               decoration: const BoxDecoration(

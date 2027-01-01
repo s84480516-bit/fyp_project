@@ -184,6 +184,134 @@ class ProductModel extends Product {
     return double.parse(clamped.toStringAsFixed(1));
   }
 
+  static String _formatEnglishTag(String tag) {
+    var cleaned = tag.trim();
+    final colonIdx = cleaned.indexOf(':');
+    if (colonIdx > 0 && colonIdx <= 4) {
+      cleaned = cleaned.substring(colonIdx + 1);
+    }
+    cleaned = cleaned.replaceAll('-', ' ').replaceAll('_', ' ').trim();
+    if (cleaned.isEmpty) return '';
+    return cleaned
+        .split(RegExp(r'\s+'))
+        .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
+  }
+
+  static bool _isLikelyNonEnglish(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return false;
+    if (RegExp(r'[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF]').hasMatch(trimmed)) {
+      return true;
+    }
+    if (RegExp(r'[àâçéèêëîïôùûüÿñßäö]').hasMatch(trimmed.toLowerCase())) {
+      return true;
+    }
+    final lower = ' ${trimmed.toLowerCase()} ';
+    const foreignWords = [
+      ' eau ', ' sucre ', ' sel ', ' lait ', ' farine ', ' huile ', ' beurre ',
+      ' pate ', ' poudre ', ' arome ', ' ble ', ' soja ', ' oeuf ', ' oeufs ',
+      ' wasser ', ' zucker ', ' salz ', ' milch ', ' mehl ', ' ol ',
+      ' agua ', ' azucar ', ' leche ', ' harina ', ' aceite ',
+    ];
+    return foreignWords.any((w) => lower.contains(w));
+  }
+
+  static String _englishizeIngredient(String raw) {
+    var cleaned = raw.trim();
+    if (cleaned.isEmpty) return '';
+
+    if (RegExp(r'^[a-z]{2}:').hasMatch(cleaned)) {
+      cleaned = _formatEnglishTag(cleaned);
+    }
+
+    final lower = cleaned
+        .toLowerCase()
+        .replaceAll('é', 'e')
+        .replaceAll('è', 'e')
+        .replaceAll('ê', 'e')
+        .replaceAll('à', 'a')
+        .replaceAll('â', 'a')
+        .replaceAll('ü', 'u')
+        .replaceAll('ö', 'o')
+        .replaceAll('ä', 'a')
+        .replaceAll('ñ', 'n');
+
+    const dictionary = {
+      'eau': 'Water',
+      'wasser': 'Water',
+      'agua': 'Water',
+      'sucre': 'Sugar',
+      'zucker': 'Sugar',
+      'azucar': 'Sugar',
+      'sel': 'Salt',
+      'salz': 'Salt',
+      'sal': 'Salt',
+      'lait': 'Milk',
+      'milch': 'Milk',
+      'leche': 'Milk',
+      'lait ecreme': 'Skimmed Milk',
+      'lait entier': 'Whole Milk',
+      'farine de ble': 'Wheat Flour',
+      'farine': 'Flour',
+      'weizenmehl': 'Wheat Flour',
+      'harina de trigo': 'Wheat Flour',
+      'huile de palme': 'Palm Oil',
+      'palmol': 'Palm Oil',
+      'aceite de palma': 'Palm Oil',
+      'huile de tournesol': 'Sunflower Oil',
+      'aceite de girasol': 'Sunflower Oil',
+      'sonnenblumenol': 'Sunflower Oil',
+      'huile de colza': 'Rapeseed Oil',
+      'huile vegetale': 'Vegetable Oil',
+      'graisse vegetale': 'Vegetable Fat',
+      'beurre de cacao': 'Cocoa Butter',
+      'kakaobutter': 'Cocoa Butter',
+      'pate de cacao': 'Cocoa Mass',
+      'kakaomasse': 'Cocoa Mass',
+      'poudre de cacao': 'Cocoa Powder',
+      'cacao maigre': 'Reduced-Fat Cocoa',
+      'cacao': 'Cocoa',
+      'lecithine de soja': 'Soy Lecithin',
+      'lecithines': 'Lecithins',
+      'emulsifiant': 'Emulsifier',
+      'arome': 'Flavouring',
+      'aromes': 'Flavourings',
+      'arome naturel': 'Natural Flavouring',
+      'vanilline': 'Vanillin',
+      'sirop de glucose': 'Glucose Syrup',
+      'sirop de fructose': 'Fructose Syrup',
+      'amidon': 'Starch',
+      'amidon de mais': 'Corn Starch',
+      'oeufs': 'Eggs',
+      'oeuf': 'Egg',
+      'beurre': 'Butter',
+      'noisettes': 'Hazelnuts',
+      'amandes': 'Almonds',
+      'avoine': 'Oats',
+      'flocons d avoine': 'Oat Flakes',
+      'acidifiant': 'Acidulant',
+      'acide citrique': 'Citric Acid',
+      'correcteur d acidite': 'Acidity Regulator',
+      'conservateur': 'Preservative',
+      'colorant': 'Colorant',
+      'poudre a lever': 'Raising Agent',
+    };
+
+    for (final entry in dictionary.entries) {
+      if (lower == entry.key) {
+        return entry.value;
+      }
+    }
+
+    // If still contains non-Latin script, return clean generic label rather than unreadable text
+    if (RegExp(r'[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF]').hasMatch(cleaned)) {
+      return '';
+    }
+
+    return cleaned;
+  }
+
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     final data = json.containsKey('product') && json['product'] is Map
         ? Map<String, dynamic>.from(json['product'] as Map)
@@ -193,9 +321,10 @@ class ProductModel extends Product {
     final barcode = _firstNonEmpty([data['code'], data['barcode']], id);
     final name = _firstNonEmpty(
       [
-        data['product_name'],
         data['product_name_en'],
         data['generic_name_en'],
+        data['product_name'],
+        data['abbreviated_product_name'],
         data['generic_name'],
         data['name'],
       ],
@@ -218,15 +347,19 @@ class ProductModel extends Product {
     final quantity = _firstNonEmpty([data['quantity']], '');
 
     List<String> categoriesList = [];
-    if (data['categories'] is String && (data['categories'] as String).trim().isNotEmpty) {
+    if (data['categories_tags'] is List && (data['categories_tags'] as List).isNotEmpty) {
+      categoriesList = (data['categories_tags'] as List)
+          .where((e) => e.toString().startsWith('en:'))
+          .map((e) => _formatEnglishTag(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    if (categoriesList.isEmpty &&
+        data['categories'] is String &&
+        (data['categories'] as String).trim().isNotEmpty) {
       categoriesList = (data['categories'] as String)
           .split(',')
           .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
-    } else if (data['categories_tags'] is List) {
-      categoriesList = (data['categories_tags'] as List)
-          .map((e) => e.toString().replaceAll('en:', '').replaceAll('-', ' ').trim())
           .where((e) => e.isNotEmpty)
           .toList();
     }
@@ -244,19 +377,40 @@ class ProductModel extends Product {
 
     List<String> rawIngredients = [];
     if (data['ingredients'] is List && (data['ingredients'] as List).isNotEmpty) {
-      rawIngredients = (data['ingredients'] as List)
-          .map((i) => (i is Map ? (i['text'] ?? i['id'] ?? '') : i).toString().trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
+      for (final i in data['ingredients'] as List) {
+        if (i is Map) {
+          final ingId = i['id']?.toString().trim() ?? '';
+          final ingText = i['text']?.toString().trim() ?? '';
+
+          // Prefer canonical English Open Food Facts ID when text is non-English
+          String resolved = '';
+          if (ingId.startsWith('en:')) {
+            if (ingText.isNotEmpty && !_isLikelyNonEnglish(ingText)) {
+              resolved = ingText;
+            } else {
+              resolved = _formatEnglishTag(ingId);
+            }
+          } else {
+            resolved = _englishizeIngredient(ingText.isNotEmpty ? ingText : ingId);
+          }
+
+          if (resolved.isNotEmpty) {
+            rawIngredients.add(resolved);
+          }
+        } else {
+          final resolved = _englishizeIngredient(i.toString());
+          if (resolved.isNotEmpty) rawIngredients.add(resolved);
+        }
+      }
     } else if (data['rawIngredients'] is List && (data['rawIngredients'] as List).isNotEmpty) {
       rawIngredients = (data['rawIngredients'] as List)
-          .map((e) => e.toString().trim())
+          .map((e) => _englishizeIngredient(e.toString()))
           .where((e) => e.isNotEmpty)
           .toList();
     } else if (ingredientsText.isNotEmpty) {
       rawIngredients = ingredientsText
           .split(RegExp(r'[,;]'))
-          .map((e) => e.trim())
+          .map((e) => _englishizeIngredient(e))
           .where((e) => e.isNotEmpty)
           .toList();
     }
@@ -283,10 +437,10 @@ class ProductModel extends Product {
 
     final origins = _firstNonEmpty(
       [
+        if (data['origins_tags'] is List && (data['origins_tags'] as List).isNotEmpty)
+          _formatEnglishTag((data['origins_tags'] as List).first.toString()),
         data['origins'],
         data['countries'],
-        if (data['origins_tags'] is List && (data['origins_tags'] as List).isNotEmpty)
-          (data['origins_tags'] as List).first.toString().replaceAll('en:', ''),
       ],
       'Origin unspecified',
     );
@@ -295,7 +449,8 @@ class ProductModel extends Product {
     List<String> labelsList = [];
     if (data['labels_tags'] is List) {
       labelsList = (data['labels_tags'] as List)
-          .map((l) => l.toString().replaceAll('en:', '').replaceAll('-', ' ').trim())
+          .where((l) => l.toString().startsWith('en:') || !l.toString().contains(':'))
+          .map((l) => _formatEnglishTag(l.toString()))
           .where((e) => e.isNotEmpty)
           .toList();
     } else if (data['labels'] is List) {

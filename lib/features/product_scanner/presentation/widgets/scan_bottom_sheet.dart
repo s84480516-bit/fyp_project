@@ -7,6 +7,7 @@ class ScanBottomSheet extends StatelessWidget {
   final VoidCallback onToggleTorch;
   final VoidCallback onReset;
   final VoidCallback? onManualEntry;
+  final VoidCallback? onPickImage;
 
   const ScanBottomSheet({
     super.key,
@@ -14,6 +15,7 @@ class ScanBottomSheet extends StatelessWidget {
     required this.onToggleTorch,
     required this.onReset,
     this.onManualEntry,
+    this.onPickImage,
   });
 
   @override
@@ -21,7 +23,7 @@ class ScanBottomSheet extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: const BorderRadius.only(
@@ -55,7 +57,7 @@ class ScanBottomSheet extends StatelessWidget {
               Icon(
                 Icons.center_focus_strong_rounded,
                 color: AppColors.primary,
-                size: 19.sp,
+                size: 18.sp,
               ),
               8.wt,
               Flexible(
@@ -77,108 +79,113 @@ class ScanBottomSheet extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onToggleTorch,
-                  icon: Icon(
-                    isTorchOn
-                        ? Icons.flashlight_on_rounded
-                        : Icons.flashlight_off_rounded,
-                    color: isTorchOn
-                        ? AppColors.primary
-                        : (isDark ? Colors.white70 : Colors.black54),
-                    size: 19.sp,
-                  ),
-                  label: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      isTorchOn ? 'Flash On' : 'Flashlight',
-                      style: TextStyle(
-                        color: isTorchOn
-                            ? AppColors.primary
-                            : (isDark ? Colors.white70 : Colors.black87),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
-                    side: BorderSide(
-                      color: isTorchOn
-                          ? AppColors.primary
-                          : (isDark ? AppColors.darkBorder : AppColors.border),
-                    ),
-                    backgroundColor: isTorchOn
-                        ? AppColors.primary.withValues(alpha: 0.1)
-                        : Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: _ActionTile(
+                  icon: isTorchOn
+                      ? Icons.flashlight_on_rounded
+                      : Icons.flashlight_off_rounded,
+                  label: isTorchOn ? 'On' : 'Flash',
+                  isActive: isTorchOn,
+                  isDark: isDark,
+                  onTap: onToggleTorch,
                 ),
               ),
-
-              10.wt,
-
-              if (onManualEntry != null) ...[
+              if (onPickImage != null) ...[
+                8.wt,
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onManualEntry,
-                    icon: Icon(
-                      Icons.edit_note_rounded,
-                      size: 19.sp,
-                      color: isDark ? Colors.white : AppColors.accent,
-                    ),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Enter Code',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : AppColors.accent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
-                      side: BorderSide(
-                        color: isDark ? AppColors.darkBorder : AppColors.border,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                  child: _ActionTile(
+                    icon: Icons.photo_library_outlined,
+                    label: 'Photo',
+                    isDark: isDark,
+                    onTap: onPickImage!,
                   ),
                 ),
-                10.wt,
               ],
-
+              if (onManualEntry != null) ...[
+                8.wt,
+                Expanded(
+                  child: _ActionTile(
+                    icon: Icons.dialpad_rounded,
+                    label: 'Code',
+                    isDark: isDark,
+                    onTap: onManualEntry!,
+                  ),
+                ),
+              ],
+              8.wt,
               Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: onReset,
-                  icon: Icon(Icons.refresh_rounded, size: 19.sp),
-                  label: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'Reset',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE),
-                    foregroundColor:
-                        isDark ? AppColors.darkText : AppColors.lightText,
-                    elevation: 0,
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: _ActionTile(
+                  icon: Icons.refresh_rounded,
+                  label: 'Reset',
+                  isDark: isDark,
+                  onTap: onReset,
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isDark;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.isDark,
+    this.isActive = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = AppColors.primary;
+    final defaultColor = isDark ? AppColors.darkText : AppColors.lightText;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 6.w),
+        decoration: BoxDecoration(
+          color: isActive
+              ? activeColor.withValues(alpha: 0.12)
+              : (isDark ? const Color(0xFF232C36) : const Color(0xFFF3F5F7)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isActive
+                ? activeColor
+                : (isDark ? AppColors.darkBorder : AppColors.border),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 19.sp,
+              color: isActive ? activeColor : defaultColor,
+            ),
+            4.ht,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  color: isActive ? activeColor : defaultColor,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
